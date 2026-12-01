@@ -27,7 +27,6 @@ Konto demo: `twoj@email.pl` / `haslo123`
 | Usługa  | Adres                                      |
 |:--------|:-------------------------------------------|
 | react   | http://localhost:5173                      |
-| twig    | http://localhost:8081                      |
 | swagger | http://localhost:8081/api/docs             |
 | openapi | http://localhost:8081/api/docs.jsonopenapi |
 

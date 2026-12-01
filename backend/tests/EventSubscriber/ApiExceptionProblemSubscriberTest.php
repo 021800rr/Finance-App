@@ -98,7 +98,7 @@ final class ApiExceptionProblemSubscriberTest extends KernelTestCase
         yield '/api/login_check' => ['/api/login_check', true];
         yield '/apiary' => ['/apiary', false];
         yield '/api-help' => ['/api-help', false];
-        yield 'web page' => ['/operation/new', false];
+        yield 'a path outside the API' => ['/operation/new', false];
     }
 
     public function testServerErrorRevealsNothingOfItsCause(): void

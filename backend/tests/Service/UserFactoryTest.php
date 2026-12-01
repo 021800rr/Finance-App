@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\User;
 use App\Service\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 final class UserFactoryTest extends KernelTestCase
 {
@@ -14,11 +15,12 @@ final class UserFactoryTest extends KernelTestCase
     {
         $user = $this->factory()->create('New@Example.com', 'correct horse');
 
-        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
-        self::assertInstanceOf(UserPasswordHasherInterface::class, $hasher);
+        $hashers = self::getContainer()->get(PasswordHasherFactoryInterface::class);
+        self::assertInstanceOf(PasswordHasherFactoryInterface::class, $hashers);
+        $hasher = $hashers->getPasswordHasher(User::class);
         self::assertNotSame('correct horse', $user->getPassword());
-        self::assertTrue($hasher->isPasswordValid($user, 'correct horse'));
-        self::assertFalse($hasher->isPasswordValid($user, 'wrong'));
+        self::assertTrue($hasher->verify($user->getPassword(), 'correct horse'));
+        self::assertFalse($hasher->verify($user->getPassword(), 'wrong'));
         self::assertSame('new@example.com', $user->getEmail());
     }
 

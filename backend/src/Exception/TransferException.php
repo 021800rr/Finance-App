@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Exception;
 
 /**
- * A transfer was refused because of its input. The codes are the translation keys the transfer form uses for the
- * same problems, so the web form and the API report them alike. Still an InvalidArgumentException, so existing
- * callers that catch that keep working.
+ * A transfer was refused because of its input.
  */
 final class TransferException extends \InvalidArgumentException implements BusinessError
 {

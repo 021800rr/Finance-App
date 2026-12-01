@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
-use App\Tests\Controller\LogsInTrait;
 use App\Tests\DatabaseTestTrait;
 use App\Tests\JwtTrait;
 use App\Tests\TestDataTrait;
@@ -14,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class CurrencyExchangeRateHistoryApiTest extends WebTestCase
 {
     use DatabaseTestTrait;
-    use LogsInTrait;
     use TestDataTrait;
     use JwtTrait;
 
@@ -24,7 +22,6 @@ final class CurrencyExchangeRateHistoryApiTest extends WebTestCase
     {
         $this->client = self::createClient();
         $this->initEntityManager($this->client->getKernel());
-        $this->logIn();
     }
 
     protected function tearDown(): void
@@ -33,13 +30,13 @@ final class CurrencyExchangeRateHistoryApiTest extends WebTestCase
         $this->closeEntityManager();
     }
 
-    public function testChartReturnsDailyWinnersMatchingTheWebChart(): void
+    public function testChartReturnsDailyWinners(): void
     {
         $bankA = $this->createBank('History Test Bank A '.uniqid());
         $bankB = $this->createBank('History Test Bank B '.uniqid());
         $chf = $this->currency('CHF');
 
-        // The daily winner has a lower rate but a higher ID; selection must match the web chart.
+        // The daily winner has a lower rate but a higher ID.
         $rateOne = $this->createRate($bankA, $chf, new \DateTimeImmutable('2026-01-05'), 47000);
         $rateTwo = $this->createRate($bankB, $chf, new \DateTimeImmutable('2026-02-10'), 43999);
         $sameDayRate = $this->createRate($bankA, $chf, new \DateTimeImmutable('2026-01-05'), 45000);
@@ -93,24 +90,5 @@ final class CurrencyExchangeRateHistoryApiTest extends WebTestCase
             self::assertSame($expectedRow, $byId[$expectedRow['id']]);
         }
         self::assertArrayNotHasKey($rateOne->getId(), $byId);
-
-        $bankNames = [$bankA->getId() => $bankA->getName(), $bankB->getId() => $bankB->getName()];
-        $apiChart = [];
-        foreach ($byId as $row) {
-            $bankName = $bankNames[$row['bankId']] ?? null;
-            if (null !== $bankName) {
-                $apiChart[$bankName][$row['rateDate']] = (float) $row['rateToPln'];
-            }
-        }
-
-        $crawler = $this->client->request('GET', '/rate');
-        self::assertResponseIsSuccessful();
-        $chartJson = $crawler->filter('#ratesChart')->attr('data-chart');
-        self::assertIsString($chartJson);
-        $webChart = json_decode($chartJson, true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($webChart);
-        foreach ($bankNames as $bankName) {
-            self::assertSame($apiChart[$bankName], $webChart[$bankName]);
-        }
     }
 }

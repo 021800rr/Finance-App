@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Exception;
 
 /**
- * A change of an account was refused. The code is also the translation key of the web UI's message.
+ * A change of an account was refused.
  */
 final class AccountException extends \RuntimeException implements BusinessError
 {

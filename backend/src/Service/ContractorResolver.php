@@ -13,8 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
- * Resolves a contractor for a write API operation: either an existing contractor by id,
- * or find-or-create by name (mirrors the web form's autocomplete-or-create behaviour).
+ * Resolves a contractor for a write API operation: either an existing contractor by id, or find-or-create by name.
  */
 final readonly class ContractorResolver
 {

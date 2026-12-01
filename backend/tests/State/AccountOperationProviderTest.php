@@ -114,7 +114,7 @@ final class AccountOperationProviderTest extends KernelTestCase
         self::assertSame(1.0, $result->getTotalItems());
     }
 
-    public function testAccountHistoryUsesTheSamePageSizeAsTheWebPage(): void
+    public function testAccountHistoryUsesTheDefaultPageSize(): void
     {
         $account = $this->createAccount();
         for ($i = 0; $i < Paginator::DEFAULT_PER_PAGE + 1; ++$i) {

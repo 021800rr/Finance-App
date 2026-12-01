@@ -56,8 +56,8 @@ class AccountOperationInput
     public ?string $operationDate = null;
 
     #[ApiProperty(
-        description: 'Amount as a decimal string, e.g. "50.00". Positive for income, negative for expense '
-        .'(exact sign convention follows the same rule as the Twig form). Cannot be zero. Required.',
+        description: 'Amount as a decimal string, e.g. "50.00". Positive for income, negative for expense. '
+        .'Cannot be zero. Required.',
         example: '50.00',
     )]
     #[Assert\Sequentially([

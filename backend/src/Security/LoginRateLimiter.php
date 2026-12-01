@@ -11,13 +11,10 @@ use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
 /**
- * The login throttling of both login firewalls, the web form (main) and the API (api_login), see security.yaml.
- *
- * One instance for both, so their attempts at an account count together: before, each firewall had its own counter,
- * and after five failed attempts in one the right password still logged in through the other.
+ * The login throttling of the API login (the api_login firewall in security.yaml).
  *
  * The counter of an account is found by its address in the form the login compares it in (User::canonicalEmail).
- * Symfony's limiter takes the address as it was typed, and the API login (unlike the web form) does not trim it:
+ * Symfony's limiter takes the address as it was typed, and the API login does not trim it:
  * " ryszard@example.com" was a counter of its own that still logged in to the same account, so a space at either
  * end, in any number, gave five more attempts, also during the lock.
  *

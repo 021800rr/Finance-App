@@ -5,22 +5,18 @@ declare(strict_types=1);
 namespace App\Exception;
 
 /**
- * Planning of the fixed expenses was refused. The exception message is the English text used by the API;
- * the translation key and parameters let the web UI show the same reason in the user's language.
- * The API also returns the key as the problem type and its own parameters, listed explicitly per refusal so that
- * rewording a translation can never change the API contract.
+ * Planning of the fixed expenses was refused. The exception message is the English text used by the API; the API
+ * also returns the code as the problem type and the parameters of the message, listed explicitly per refusal.
  */
 final class FixedExpensePlanningException extends \RuntimeException implements BusinessError
 {
     /**
-     * @param array<string, string> $translationParameters
      * @param array<string, string> $errorParams
      */
     private function __construct(
         string $message,
-        public readonly string $translationKey,
+        private readonly string $errorCode,
         private readonly string $errorTitle,
-        public readonly array $translationParameters = [],
         private readonly array $errorParams = [],
     ) {
         parent::__construct($message);
@@ -28,7 +24,7 @@ final class FixedExpensePlanningException extends \RuntimeException implements B
 
     public function getErrorCode(): string
     {
-        return $this->translationKey;
+        return $this->errorCode;
     }
 
     public function getErrorTitle(): string
@@ -61,10 +57,6 @@ final class FixedExpensePlanningException extends \RuntimeException implements B
             ),
             'fixed_expense.plan_main_not_own',
             'Main account not ours',
-            [
-                '%account%' => $accountNumber,
-                '%household%' => $householdName,
-            ],
             ['account' => $accountNumber, 'household' => $householdName],
         );
     }
@@ -79,7 +71,6 @@ final class FixedExpensePlanningException extends \RuntimeException implements B
             ),
             'fixed_expense.plan_main_hidden',
             'Main account hidden',
-            ['%account%' => $accountNumber],
             ['account' => $accountNumber],
         );
     }
@@ -100,11 +91,6 @@ final class FixedExpensePlanningException extends \RuntimeException implements B
             'fixed_expense.plan_currency_mismatch',
             'Currency of the main account differs',
             [
-                '%expense_currency%' => $expenseCurrency,
-                '%account%' => $accountNumber,
-                '%account_currency%' => $accountCurrency,
-            ],
-            [
                 'expenseCurrency' => $expenseCurrency,
                 'account' => $accountNumber,
                 'accountCurrency' => $accountCurrency,
@@ -124,11 +110,6 @@ final class FixedExpensePlanningException extends \RuntimeException implements B
             ),
             'fixed_expense.plan_duplicate',
             'Suspected duplicate',
-            [
-                '%contractor%' => $contractorName,
-                '%amount%' => $amount,
-                '%date%' => $date,
-            ],
             ['contractor' => $contractorName, 'amount' => $amount, 'date' => $date],
         );
     }

@@ -2,6 +2,6 @@ api_platform:
     resource: .
     type: api_platform
     prefix: /api
-    # API messages (validation, errors) are always English, whatever the app's default locale (pl).
+    # API messages (validation, errors) are always English, whatever the app's default locale.
     defaults:
         _locale: en

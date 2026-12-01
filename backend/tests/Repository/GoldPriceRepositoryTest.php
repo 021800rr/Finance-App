@@ -149,8 +149,8 @@ final class GoldPriceRepositoryTest extends KernelTestCase
     public function testFindDataForListEagerLoadsGoldAssetWithoutExtraQueries(): void
     {
         // Regression guard: findDataForList() must addSelect('ga'), not just join() it — without
-        // addSelect, reading goldAsset.description (as the Twig list does) would trigger one
-        // lazy-load query per distinct asset instead of zero.
+        // addSelect, reading goldAsset.description would trigger one lazy-load query per distinct
+        // asset instead of zero.
         for ($i = 0; $i < 3; ++$i) {
             $this->createGoldPrice($this->createGoldAsset(), new \DateTimeImmutable("-{$i} days"), 800000 + $i);
         }
@@ -162,7 +162,6 @@ final class GoldPriceRepositoryTest extends KernelTestCase
 
         $result = $this->repository->findDataForList();
         foreach ($result as $price) {
-            // Simulates exactly what templates/gold_price/index.html.twig reads: p.goldAsset.description.
             $price->getGoldAsset()->getDescription();
         }
 

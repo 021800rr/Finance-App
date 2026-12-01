@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
-use App\Tests\Controller\LogsInTrait;
 use App\Tests\DatabaseTestTrait;
 use App\Tests\JwtTrait;
 use App\Tests\TestDataTrait;
@@ -14,7 +13,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class GoldPriceHistoryApiTest extends WebTestCase
 {
     use DatabaseTestTrait;
-    use LogsInTrait;
     use ReadsJsonTrait;
     use TestDataTrait;
     use JwtTrait;
@@ -33,9 +31,8 @@ final class GoldPriceHistoryApiTest extends WebTestCase
         $this->closeEntityManager();
     }
 
-    public function testChartReturnsDailyWinnersMatchingTheWebChart(): void
+    public function testChartReturnsDailyWinners(): void
     {
-        $this->logIn();
         // Identical form, weight and description must still produce separate series by asset ID.
         $assetA = $this->createGoldAsset($this->goldForm('sztabka'), description: 'Same description');
         $assetB = $this->createGoldAsset($this->goldForm('sztabka'), description: 'Same description');
@@ -51,33 +48,12 @@ final class GoldPriceHistoryApiTest extends WebTestCase
             [$historical->getId(), $latestA->getId(), $latestB->getId()],
             array_column($rows, 'id'),
         );
+        self::assertSame(
+            [$assetA->getId(), $assetA->getId(), $assetB->getId()],
+            array_column($rows, 'goldAssetId'),
+        );
         self::assertSame(['90000.01', '10000.01', '13000.20'], array_column($rows, 'pricePln'));
         self::assertSame(['PLN', 'PLN', 'PLN'], array_column($rows, 'currencyCode'));
-
-        $apiSeries = [];
-        foreach ($rows as $row) {
-            $assetId = self::intAt($row, 'goldAssetId');
-            $date = self::stringAt($row, 'priceDate');
-            $apiSeries[$assetId][$date] = (float) self::stringAt($row, 'pricePln');
-        }
-
-        $crawler = $this->client->request('GET', '/gold-prices');
-        self::assertResponseIsSuccessful();
-        $chartJson = $crawler->filter('#goldPricesChart')->attr('data-chart');
-        self::assertIsString($chartJson);
-        $chart = json_decode($chartJson, true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame([
-            [
-                'assetId' => $assetA->getId(),
-                'label' => $assetA->getDescription(),
-                'prices' => $apiSeries[$assetA->getId()],
-            ],
-            [
-                'assetId' => $assetB->getId(),
-                'label' => $assetB->getDescription(),
-                'prices' => $apiSeries[$assetB->getId()],
-            ],
-        ], $chart);
     }
 
     public function testRecentReturnsLatestTwentyEntriesWhileChartIncludesEveryDay(): void

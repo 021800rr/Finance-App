@@ -7,8 +7,8 @@ namespace App\Validator;
 use Symfony\Component\Validator\Constraint;
 
 /**
- * An account id given through the API must point to an account the web forms offer: hidden accounts are not
- * selectable. A missing or unknown id is left to the other constraints.
+ * An account id given through the API must point to a selectable account: hidden accounts are not selectable.
+ * A missing or unknown id is left to the other constraints.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD)]
 final class SelectableAccount extends Constraint

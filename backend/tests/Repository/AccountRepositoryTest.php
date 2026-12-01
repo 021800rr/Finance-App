@@ -43,7 +43,7 @@ final class AccountRepositoryTest extends KernelTestCase
         self::assertSame($account->getId(), $result->getId());
     }
 
-    public function testAccountChoicesFollowSummaryOrderAndVisibleChoicesExcludeHiddenAccounts(): void
+    public function testAccountChoicesFollowSummaryOrder(): void
     {
         $second = $this->createAccount(accountNumber: 'SORT-B');
         $first = $this->createAccount(accountNumber: 'SORT-Z');
@@ -67,10 +67,6 @@ final class AccountRepositoryTest extends KernelTestCase
         $all = $this->accountRepository->createOrderedForSelectQueryBuilder()->getQuery()->getResult();
         $allIds = array_map(static fn (Account $account): int => $account->getId(), $all);
         self::assertSame($expectedIds, array_values(array_intersect($allIds, $expectedIds)));
-
-        $visible = $this->accountRepository->findVisibleOrderedForSelect();
-        $visibleIds = array_map(static fn (Account $account): int => $account->getId(), $visible);
-        self::assertSame(array_slice($expectedIds, 1), array_values(array_intersect($visibleIds, $expectedIds)));
     }
 
     public function testFindByIdOrNullReturnsNullForNonNumericId(): void

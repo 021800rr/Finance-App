@@ -79,7 +79,7 @@ final class GoldPriceRepository extends ServiceEntityRepository
     }
 
     /**
-     * Historical prices as scalar rows, shared by the API and Twig chart.
+     * Historical prices as scalar rows for the chart of the API.
      * Selects the highest ID per asset/day. Dates are YYYY-MM-DD and prices remain in minor units.
      *
      * @return list<ChartPriceRow>

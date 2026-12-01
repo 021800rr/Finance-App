@@ -72,11 +72,6 @@ class GoldPrice
         return $this->priceDate;
     }
 
-    public function getPricePln(): int
-    {
-        return $this->pricePln;
-    }
-
     public function getCurrency(): Currency
     {
         return $this->currency;

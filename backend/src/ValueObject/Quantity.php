@@ -53,13 +53,4 @@ final readonly class Quantity
     {
         return self::minorUnitsToDecimalString($this->minorUnits, self::SCALE);
     }
-
-    /**
-     * Formats the quantity as a human-readable string (Polish decimal separator, space thousands
-     * separator — this is a single-user Polish app, so the formatting isn't locale-parameterized).
-     */
-    public function format(): string
-    {
-        return number_format((float) $this->toDecimalString(), self::SCALE, ',', ' ');
-    }
 }

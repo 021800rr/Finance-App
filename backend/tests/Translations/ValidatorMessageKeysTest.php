@@ -4,37 +4,25 @@ declare(strict_types=1);
 
 namespace App\Tests\Translations;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Validation messages are translation keys. A key that is not defined in validators.<locale>.yaml is shown to the
- * user verbatim ("common.amount_cannot_be_zero"), in the web forms as well as in the API. TranslationParityTest only
- * compares the two files with each other, so it cannot notice a key that neither of them defines.
+ * Validation messages are translation keys. A key that is not defined in validators.en.yaml is sent to the client
+ * verbatim ("common.amount_cannot_be_zero") instead of its English text.
  */
 final class ValidatorMessageKeysTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function locales(): iterable
+    public function testEveryValidationMessageKeyUsedInTheSourceIsDefined(): void
     {
-        yield 'pl' => ['pl'];
-        yield 'en' => ['en'];
-    }
-
-    #[DataProvider('locales')]
-    public function testEveryValidationMessageKeyUsedInTheSourceIsDefined(string $locale): void
-    {
-        $defined = self::definedKeys($locale);
+        $defined = self::definedKeys();
         $used = self::usedKeys();
 
         self::assertNotSame([], $used, 'The scan found no validation message keys, the pattern is probably outdated.');
         self::assertSame(
             [],
             array_values(array_diff(array_keys($used), $defined)),
-            sprintf('Validation message keys missing in validators.%s.yaml (key => first file using it).', $locale),
+            'Validation message keys missing in validators.en.yaml (key => first file using it).',
         );
     }
 
@@ -79,9 +67,9 @@ final class ValidatorMessageKeysTest extends TestCase
     /**
      * @return list<string>
      */
-    private static function definedKeys(string $locale): array
+    private static function definedKeys(): array
     {
-        $data = Yaml::parseFile(dirname(__DIR__, 2).sprintf('/translations/validators.%s.yaml', $locale));
+        $data = Yaml::parseFile(dirname(__DIR__, 2).'/translations/validators.en.yaml');
         self::assertIsArray($data);
 
         return self::flatten($data, '');

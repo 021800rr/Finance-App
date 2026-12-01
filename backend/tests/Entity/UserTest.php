@@ -45,6 +45,19 @@ final class UserTest extends TestCase
         new User($email, 'hash');
     }
 
+    /**
+     * Doctrine loads a user without the constructor, so a row with an empty email gets past its check.
+     */
+    public function testIdentifierRefusesAnEmptyEmail(): void
+    {
+        $user = new \ReflectionClass(User::class)->newInstanceWithoutConstructor();
+        new \ReflectionProperty(User::class, 'email')->setValue($user, '');
+
+        $this->expectException(\LogicException::class);
+
+        $user->getUserIdentifier();
+    }
+
     public function testEveryUserHasTheUserRole(): void
     {
         self::assertSame(['ROLE_USER'], new User('user@example.com', 'hash')->getRoles());

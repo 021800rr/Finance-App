@@ -127,7 +127,7 @@ final class CurrencyExchangeRateRepositoryTest extends KernelTestCase
     public function testFindDataForListEagerLoadsBankAndCurrencyWithoutExtraQueries(): void
     {
         // Regression guard: findDataForList() must addSelect('b', 'c'), not just join() them —
-        // without addSelect, reading bank.name / currency.code (as the Twig list does) would trigger
+        // without addSelect, reading bank.name / currency.code would trigger
         // one lazy-load query per distinct bank/currency instead of zero.
         for ($i = 0; $i < 3; ++$i) {
             $this->createRate(
@@ -144,7 +144,6 @@ final class CurrencyExchangeRateRepositoryTest extends KernelTestCase
 
         $result = $this->repository->findDataForList();
         foreach ($result as $rate) {
-            // Simulates exactly what templates/rate/index.html.twig reads: r.bank.name, r.currency.code.
             $rate->getBank()->getName();
             $rate->getCurrency()->getCode();
         }

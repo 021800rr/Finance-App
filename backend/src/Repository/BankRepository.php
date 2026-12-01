@@ -21,22 +21,6 @@ final class BankRepository extends ServiceEntityRepository
         parent::__construct($registry, Bank::class);
     }
 
-    /**
-     * Banks an exchange rate may be added for: those with at least one visible foreign-currency (non-PLN) account.
-     *
-     * @return list<Bank>
-     */
-    public function findWithVisibleForeignCurrencyAccount(): array
-    {
-        /** @var list<Bank> $banks */
-        $banks = $this->createWithVisibleForeignCurrencyAccountQueryBuilder()
-            ->orderBy('b.name', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        return $banks;
-    }
-
     public function hasVisibleForeignCurrencyAccount(Bank $bank): bool
     {
         return null !== $this->createWithVisibleForeignCurrencyAccountQueryBuilder()

@@ -94,8 +94,8 @@ final class CurrencyExchangeRateRepository extends ServiceEntityRepository
     }
 
     /**
-     * Historical rates for the tracked currency as scalar rows, shared by the API and Twig chart.
-     * Selects the highest ID per bank/currency/day for both callers.
+     * Historical rates for the tracked currency as scalar rows for the chart of the API.
+     * Selects the highest ID per bank/currency/day.
      * Dates are YYYY-MM-DD and rates remain in minor units for callers to format.
      *
      * @return list<ChartRateRow>

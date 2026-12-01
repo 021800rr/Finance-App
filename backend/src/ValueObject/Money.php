@@ -169,17 +169,6 @@ final readonly class Money
     }
 
     /**
-     * Formats the amount as a human-readable string (Polish decimal separator, space thousands
-     * separator — this is a single-user Polish app, so the formatting isn't locale-parameterized).
-     */
-    public function format(bool $withCurrency = false): string
-    {
-        $formatted = number_format((float) $this->toDecimalString(), $this->scale, ',', ' ');
-
-        return $withCurrency ? "{$formatted} {$this->currencyCode}" : $formatted;
-    }
-
-    /**
      * Formats the amount as a plain decimal string (e.g. "123.45") for display to the user.
      */
     public function toDecimalString(): string

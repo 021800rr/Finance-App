@@ -106,7 +106,7 @@ final class CurrencyExchangeRateApiTest extends WebTestCase
         $create = self::objectAt($docs, 'paths', '/api/currency_exchange_rates', 'post');
 
         self::assertIsString($create['description'] ?? null);
-        self::assertStringContainsString('the bank must have at least one visible', $create['description']);
+        self::assertStringContainsString('The bank must have at least one visible', $create['description']);
         self::assertStringContainsString('the currency must not be PLN', $create['description']);
         self::assertSame(
             'Validation failed, e.g. the bank has no visible foreign-currency account or currencyCode is PLN.',

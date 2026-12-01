@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Exception;
 
 /**
- * A contractor was refused. The code is the translation key the web UI uses for the same problem, so the web form
- * and the API report it alike.
+ * A contractor was refused.
  */
 final class ContractorException extends \RuntimeException implements BusinessError
 {

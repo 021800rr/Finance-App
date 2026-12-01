@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Api;
 
 use App\DataFixtures\AppFixtures;
-use App\Entity\User;
 use App\Tests\DatabaseTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -202,17 +201,6 @@ final class TokenApiTest extends WebTestCase
             self::assertFalse(self::objectAt($operation, 'requestBody')['required'] ?? false, $path);
         }
         self::assertArrayHasKey('204', self::objectAt($paths, '/api/token/invalidate', 'post', 'responses'));
-    }
-
-    public function testWebLogoutStillRedirectsToTheLoginPage(): void
-    {
-        $user = $this->em()->getRepository(User::class)->findOneBy(['email' => AppFixtures::TEST_USER_EMAIL]);
-        self::assertNotNull($user);
-        $this->client->loginUser($user);
-
-        $this->client->request('GET', '/logout');
-
-        self::assertResponseRedirects('/login');
     }
 
     /**

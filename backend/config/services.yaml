@@ -29,8 +29,8 @@ services:
         decoration_priority: 302
         arguments: [ '@.inner', '@App\Http\Preconditions' ]
 
-    # The login throttling of both login firewalls (security.yaml): Symfony's own limiter, built once from the
-    # limiters of config/packages/rate_limiter.yaml, so the web form and the API count the attempts together.
+    # The login throttling of the API login (security.yaml): Symfony's own limiter, built from the limiters of
+    # config/packages/rate_limiter.yaml.
     app.login_rate_limiter.symfony:
         class: Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter
         arguments:

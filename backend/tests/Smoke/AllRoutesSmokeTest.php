@@ -9,7 +9,6 @@ use App\Entity\AccountType;
 use App\Entity\Bank;
 use App\Entity\GoldForm;
 use App\Entity\Household;
-use App\Tests\Controller\LogsInTrait;
 use App\Tests\DatabaseTestTrait;
 use App\Tests\JwtTrait;
 use App\Tests\TestDataTrait;
@@ -18,14 +17,13 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * Opens every GET route as a logged-in user, the API ones with a JWT, so each controller and provider really runs.
+ * Opens every GET route with a JWT, so each controller and provider really runs.
  * A route with a parameter gets the id of a real record; a new parameter without one fails the test instead of
  * being skipped.
  */
 final class AllRoutesSmokeTest extends WebTestCase
 {
     use DatabaseTestTrait;
-    use LogsInTrait;
     use JwtTrait;
     use TestDataTrait;
 
@@ -51,11 +49,10 @@ final class AllRoutesSmokeTest extends WebTestCase
         $this->closeEntityManager();
     }
 
-    public function testEveryGetRouteAnswersALoggedInUserWithoutAServerError(): void
+    public function testEveryGetRouteAnswersWithoutAServerError(): void
     {
         $ids = $this->createOneRecordOfEachKind();
-        $apiHeaders = ['HTTP_AUTHORIZATION' => 'Bearer '.$this->jwt()];
-        $this->logIn();
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer '.$this->jwt()];
         $router = self::getContainer()->get('router');
         self::assertInstanceOf(RouterInterface::class, $router);
         $checked = 0;
@@ -71,26 +68,25 @@ final class AllRoutesSmokeTest extends WebTestCase
             $variables = $route->compile()->getPathVariables();
             $parameters = $this->parametersFor($path, $variables, $ids);
             $url = $router->generate($name, $parameters + (self::QUERIES[$path] ?? []));
-            $this->client->request('GET', $url, server: str_starts_with($path, '/api') ? $apiHeaders : []);
+            $this->client->request('GET', $url, server: $headers);
             $response = $this->client->getResponse();
             $where = sprintf('Route "%s" (GET %s) answered %d', $name, $url, $response->getStatusCode());
 
             self::assertLessThan(500, $response->getStatusCode(), $where);
             self::assertNotContains($response->getStatusCode(), [401, 403], $where.': the login did not work');
-            self::assertStringNotContainsString('/login', (string) $response->headers->get('Location'), $where);
             ++$checked;
         }
 
         // Guards against a filter that quietly skips everything.
-        self::assertGreaterThan(40, $checked);
+        self::assertGreaterThan(35, $checked);
     }
 
     /**
-     * Routes of the profiler and the debug toolbar, and the logout, which would end the session for the rest.
+     * Routes of the profiler and the debug toolbar.
      */
     private function isSkipped(string $name): bool
     {
-        return '_logout_main' === $name || (str_starts_with($name, '_') && !str_starts_with($name, '_api'));
+        return str_starts_with($name, '_') && !str_starts_with($name, '_api');
     }
 
     /**
@@ -106,12 +102,10 @@ final class AllRoutesSmokeTest extends WebTestCase
             $parameters[$variable] = match ($variable) {
                 'id' => $ids[strstr($path, '/{id}', true)]
                     ?? self::fail(sprintf('No record id for "%s": add one to createOneRecordOfEachKind().', $path)),
-                'accountId' => $ids['/account'],
+                'accountId' => $ids['/api/accounts'],
                 // A transfer nobody made: its address must answer 404, not fail.
                 'transactionUuid' => '01a1c8b2-262e-72a9-9ac6-1652e5dffefe',
                 'status' => 404,
-                'shortName' => 'Account',
-                'index' => 'index',
                 '_format' => 'json',
                 default => self::fail(sprintf('No value for "{%s}" in "%s".', $variable, $path)),
             };
@@ -136,10 +130,6 @@ final class AllRoutesSmokeTest extends WebTestCase
         $rate = $this->createRate($this->first(Bank::class));
 
         return [
-            '/account' => $account->getId(),
-            '/operation' => $operation->getId(),
-            '/fixed-expense' => $fixedExpense->getId(),
-            '/gold-assets' => $goldAsset->getId(),
             '/api/accounts' => $account->getId(),
             '/api/account_operations' => $operation->getId(),
             '/api/account_types' => $this->first(AccountType::class)->getId(),

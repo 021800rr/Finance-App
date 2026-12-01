@@ -26,7 +26,7 @@ final class ApiPathTest extends TestCase
         yield 'the login' => ['/api/login_check', true];
         yield 'a longer word' => ['/apis', false];
         yield 'a hyphenated word' => ['/api-help', false];
-        yield 'a web page' => ['/operation/new', false];
+        yield 'a path outside the API' => ['/operation/new', false];
         yield 'the prefix later in the path' => ['/docs/api', false];
     }
 }

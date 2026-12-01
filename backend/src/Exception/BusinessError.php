@@ -7,9 +7,7 @@ namespace App\Exception;
 /**
  * A refusal caused by the user's data or the current state, not a bug. The API returns it as a problem of its own
  * type (the code after "urn:finance-app:problem:"), with its title and parameters as extension members, so a client
- * can show its own message. The code is also the key of the web UI's translation of the same message, in that
- * message's domain ("validators" for form errors, "messages" otherwise). Kept free of HTTP: the processor that
- * catches it decides the status.
+ * can show its own message. Kept free of HTTP: the processor that catches it decides the status.
  */
 interface BusinessError extends \Throwable
 {

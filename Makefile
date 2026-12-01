@@ -33,7 +33,7 @@ help:
 	@echo "  make user            - create default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)"
 	@echo "  make token           - generate a JWT for the API for default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)"
 	@echo ""
-	@echo "  make test            - full test suite (lint:twig, phpunit, phpstan, php-cs-fixer) on a clean database"
+	@echo "  make test            - full test suite (phpunit, phpstan, php-cs-fixer) on a clean database"
 	@echo "  make coverage        - test coverage of the backend and React: summary + HTML reports"
 	@echo "  make phpstan         - phpstan"
 	@echo "  make php-cs-fixer    - php-cs-fixer"
@@ -139,11 +139,9 @@ test:
 	docker exec finance-php-dev php bin/console doctrine:migrations:migrate -n --env=test
 	docker exec finance-php-dev php bin/console doctrine:fixtures:load -n --env=test
 	docker exec finance-php-dev php bin/console cache:clear -n --env=test
-	docker exec finance-php-dev php bin/console lint:twig templates --env=test
 	docker exec -t finance-php-dev vendor/bin/phpunit --colors=always --coverage-text --only-summary-for-coverage-text tests/$(TEST_PATH)
 	docker exec finance-php-dev vendor/bin/phpstan analyse --memory-limit 1G
 	docker exec finance-php-dev vendor/bin/php-cs-fixer fix
-	docker exec finance-node-dev sh -c 'node --test tests/Frontend/*.test.mjs'
 	docker exec finance-front-dev sh -c 'npm test'
 	docker exec finance-php-dev php -r 'echo date("H:i"), PHP_EOL;'
 
@@ -174,6 +172,6 @@ symfony:
 	$(MAKE) install    # composer install
 	$(MAKE) migrate    # run the migrations
 	$(MAKE) fixtures   # load the fixtures
-	$(MAKE) test       # full test suite (lint:twig, phpunit, phpstan, php-cs-fixer) on a clean database
+	$(MAKE) test       # full test suite (phpunit, phpstan, php-cs-fixer) on a clean database
 	$(MAKE) user       # create default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)
 	$(MAKE) token      # generate a JWT for the API for default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)

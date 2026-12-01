@@ -24,14 +24,4 @@ trait TimestampTrait
         generated: 'ALWAYS'
     )]
     private \DateTimeImmutable $updatedAt;
-
-    public function getCreatedAt(): \DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function getUpdatedAt(): \DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
 }

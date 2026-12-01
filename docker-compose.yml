@@ -67,22 +67,6 @@ services:
     networks:
       - finance-dev
 
-  node:
-    image: node:24-bookworm
-    container_name: finance-node-dev
-    working_dir: /var/www/html
-    volumes:
-      - ./backend:/var/www/html
-      - node_modules_dev:/var/www/html/node_modules
-    # npm install only when package-lock.json differs from the one installed last (a copy kept in node_modules): on
-    # every start it asks the npm registry and takes a minute or more.
-    command: >-
-      sh -c "cmp -s package-lock.json node_modules/.installed-package-lock.json
-      || { npm install --no-audit --no-fund && cp package-lock.json node_modules/.installed-package-lock.json; };
-      exec npm run watch"
-    networks:
-      - finance-dev
-
   # The React front (frontend/): the Vite dev server on http://localhost:5173, passing /api on to nginx.
   front:
     image: node:24-bookworm
@@ -91,7 +75,8 @@ services:
     user: "1000:1000"
     volumes:
       - ./frontend:/app
-    # npm install only when package-lock.json changed, as in the node service.
+    # npm install only when package-lock.json differs from the one installed last (a copy kept in node_modules): on
+    # every start it asks the npm registry and takes a minute or more.
     command: >-
       sh -c "cmp -s package-lock.json node_modules/.installed-package-lock.json
       || { npm install --no-audit --no-fund && cp package-lock.json node_modules/.installed-package-lock.json; };
@@ -106,7 +91,3 @@ services:
 networks:
   finance-dev:
     name: finance-dev-network
-
-volumes:
-  node_modules_dev:
-    name: finance-dev-node-modules

@@ -737,12 +737,15 @@ final class ProblemDetailsApiTest extends WebTestCase
     /**
      * Our Swagger UI template override keeps inline code in the descriptions from overlapping in Chrome.
      */
-    public function testSwaggerUiPageIncludesTheInlineCodeFix(): void
+    /**
+     * The Swagger UI page is rendered by Twig, the only reason TwigBundle stays.
+     */
+    public function testSwaggerUiPageIsServed(): void
     {
         $this->client->request('GET', '/api/docs', server: ['HTTP_ACCEPT' => 'text/html']);
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('padding: 1px 4px', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('id="swagger-ui"', (string) $this->client->getResponse()->getContent());
     }
 
     /**

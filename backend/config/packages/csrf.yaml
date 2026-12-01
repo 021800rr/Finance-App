@@ -1,8 +1,0 @@
-framework:
-    csrf_protection:
-        enabled: true
-        check_header: true
-        stateless_token_ids:
-            - submit
-            - authenticate
-            - logout

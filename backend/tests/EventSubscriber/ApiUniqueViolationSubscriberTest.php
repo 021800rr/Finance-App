@@ -69,7 +69,7 @@ final class ApiUniqueViolationSubscriberTest extends TestCase
      */
     public static function otherPaths(): iterable
     {
-        yield 'web page' => ['/contractor/create'];
+        yield 'a path outside the API' => ['/contractor/create'];
         yield 'path only starting like the api' => ['/apis'];
     }
 

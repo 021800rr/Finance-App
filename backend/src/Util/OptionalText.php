@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Util;
 
 /**
- * Stores optional free text the way the web forms do: surrounding whitespace is removed and blank becomes null.
+ * Stores optional free text: surrounding whitespace is removed and blank becomes null.
  */
 final class OptionalText
 {

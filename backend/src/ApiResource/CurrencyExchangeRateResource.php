@@ -65,8 +65,8 @@ use App\ValueObject\Money;
             ),
             description: 'Adds a new exchange rate. Multiple rates for the same bank, currency and date are '
             .'allowed; the most recent date (and, within a date, highest id) is treated as the current rate. '
-            .'As in the web form, the bank must have at least one visible (not hidden) account in a currency '
-            .'other than PLN, and the currency must not be PLN; otherwise the request is rejected with 422.',
+            .'The bank must have at least one visible (not hidden) account in a currency other than PLN, and the '
+            .'currency must not be PLN; otherwise the request is rejected with 422.',
             input: CurrencyExchangeRateInput::class,
             processor: CurrencyExchangeRateProcessor::class,
         ),

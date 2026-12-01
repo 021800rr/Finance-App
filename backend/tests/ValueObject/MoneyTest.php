@@ -175,34 +175,6 @@ final class MoneyTest extends TestCase
         self::assertTrue($result->isPositive());
     }
 
-    public function testFormatWithoutCurrency(): void
-    {
-        $money = Money::fromMinorUnits(15000, 'PLN');
-
-        self::assertSame('150,00', $money->format());
-    }
-
-    public function testFormatWithCurrency(): void
-    {
-        $money = Money::fromMinorUnits(15000, 'PLN');
-
-        self::assertSame('150,00 PLN', $money->format(true));
-    }
-
-    public function testFormatRespectsCustomScale(): void
-    {
-        $money = Money::fromMinorUnits(41234, 'PLN', 4);
-
-        self::assertSame('4,1234', $money->format());
-    }
-
-    public function testFormatHandlesNegativeAmounts(): void
-    {
-        $money = Money::fromMinorUnits(-15000, 'PLN');
-
-        self::assertSame('-150,00', $money->format());
-    }
-
     public function testConvertToPlnThrowsWhenAlreadyInSettlementCurrency(): void
     {
         $money = Money::fromMinorUnits(10000, 'PLN');
