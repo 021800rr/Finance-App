@@ -93,6 +93,10 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
             backgroundColor: color.replace('rgb', 'rgba').replace(')', ', 0.1)'),
             tension: 0.1,
             spanGaps: true,
+            // the thinnest line, without the circles of the points, also under the cursor
+            borderWidth: 1,
+            pointRadius: 0,
+            pointHoverRadius: 0,
           }
         }),
       },
