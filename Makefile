@@ -137,7 +137,7 @@ TEST_PATH ?=
 # A clean test database with the fixtures, for test and coverage.
 test-db:
 	$(PHP) php bin/console cache:clear -n --env=test
-	$(PHP) php bin/console doctrine:database:drop --force --env=test || true
+	$(PHP) php bin/console doctrine:database:drop --force --if-exists --env=test
 	$(PHP) php bin/console doctrine:database:create --env=test
 	$(PHP) php bin/console doctrine:migrations:migrate -n --env=test
 	$(PHP) php bin/console doctrine:fixtures:load -n --env=test
