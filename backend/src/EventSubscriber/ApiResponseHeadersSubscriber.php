@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
-use App\Http\ApiPath;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Header fields every /api response gets, whoever built it (API Platform, ProblemResponse, the bundles):
+ * Header fields every response gets, whoever built it (API Platform, ProblemResponse, the bundles):
  *
  * - X-Content-Type-Options: nosniff and X-Frame-Options: DENY. API Platform adds them only to its own responses;
  *   Spring Security adds both to every response by default.
@@ -33,7 +32,7 @@ final readonly class ApiResponseHeadersSubscriber implements EventSubscriberInte
     public function onResponse(ResponseEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || !ApiPath::matches($request->getPathInfo())) {
+        if (!$event->isMainRequest()) {
             return;
         }
 

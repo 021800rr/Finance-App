@@ -32,8 +32,8 @@ final class ApiUniqueViolationSubscriberTest extends TestCase
         self::assertGreaterThan(0, $priority);
     }
 
-    #[DataProvider('apiPaths')]
-    public function testUniqueViolationUnderApiBecomesAConflictWithoutSql(string $path): void
+    #[DataProvider('paths')]
+    public function testUniqueViolationBecomesAConflictWithoutSql(string $path): void
     {
         $event = $this->event($path, $this->uniqueViolation());
 
@@ -47,30 +47,11 @@ final class ApiUniqueViolationSubscriberTest extends TestCase
     /**
      * @return iterable<string, array{string}>
      */
-    public static function apiPaths(): iterable
+    public static function paths(): iterable
     {
         yield 'api root' => ['/api'];
         yield 'api resource' => ['/api/fixed_expenses'];
-    }
-
-    #[DataProvider('otherPaths')]
-    public function testOtherPathsAreLeftAlone(string $path): void
-    {
-        $uniqueViolation = $this->uniqueViolation();
-        $event = $this->event($path, $uniqueViolation);
-
-        (new ApiUniqueViolationSubscriber())->onException($event);
-
-        self::assertSame($uniqueViolation, $event->getThrowable());
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function otherPaths(): iterable
-    {
-        yield 'a path outside the API' => ['/contractor/create'];
-        yield 'path only starting like the api' => ['/apis'];
+        yield 'an address outside /api' => ['/no-such-thing'];
     }
 
     public function testOtherExceptionsAreLeftAlone(): void

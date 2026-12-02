@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Http\AcceptPatch;
-use App\Http\ApiPath;
 use App\Http\ProblemResponse;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,9 +15,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Errors under /api that API Platform does not handle (POST /api/login_check, unknown /api paths) would get
- * Symfony's generic error page. This answers them in the API's Problem Details shape instead.
- * Requests of API Platform operations are left to API Platform (see ProblemNormalizer).
+ * Errors that API Platform does not handle (POST /api/login_check, unknown paths) would get Symfony's generic error
+ * page. This answers them in the API's Problem Details shape instead: the application is only the API, so every
+ * error is a problem. Requests of API Platform operations are left to API Platform (see ProblemNormalizer).
  *
  * The router has no OPTIONS routes, so an OPTIONS request also ends here, as a 405; it gets its answer instead.
  */
@@ -43,13 +42,11 @@ final readonly class ApiExceptionProblemSubscriber implements EventSubscriberInt
     public function onException(ExceptionEvent $event): void
     {
         $request = $event->getRequest();
-        $path = $request->getPathInfo();
-        $isApiPath = ApiPath::matches($path);
-        if (!$isApiPath || $request->attributes->has('_api_resource_class')) {
+        if ($request->attributes->has('_api_resource_class')) {
             return;
         }
 
-        // RFC 9110, section 9.1: a method the server does not recognize gets 501, whatever the path. Every /api route
+        // RFC 9110, section 9.1: a method the server does not recognize gets 501, whatever the path. Every route
         // names its methods, so such a request always ends here, as a 404 or 405 of the router.
         $method = $request->getMethod();
         if (!in_array($method, self::KNOWN_METHODS, true)) {

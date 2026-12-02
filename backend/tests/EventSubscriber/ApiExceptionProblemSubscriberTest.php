@@ -79,26 +79,37 @@ final class ApiExceptionProblemSubscriberTest extends KernelTestCase
         self::assertSame('60', $event->getResponse()->headers->get('Retry-After'));
     }
 
+    /**
+     * The application is only the API: an error of any address outside API Platform is a problem.
+     */
     #[DataProvider('paths')]
-    public function testAnswersOnlyUnderTheApiPath(string $path, bool $answered): void
+    public function testAnswersEveryAddressOutsideApiPlatform(string $path): void
     {
         $event = $this->exceptionEvent($path, new \RuntimeException('Something broke'));
 
         self::subscriber()->onException($event);
 
-        self::assertSame($answered, null !== $event->getResponse());
+        self::assertNotNull($event->getResponse());
     }
 
     /**
-     * @return iterable<string, array{string, bool}>
+     * @return iterable<string, array{string}>
      */
     public static function paths(): iterable
     {
-        yield '/api' => ['/api', true];
-        yield '/api/login_check' => ['/api/login_check', true];
-        yield '/apiary' => ['/apiary', false];
-        yield '/api-help' => ['/api-help', false];
-        yield 'a path outside the API' => ['/operation/new', false];
+        yield '/api' => ['/api'];
+        yield '/api/login_check' => ['/api/login_check'];
+        yield 'an address outside /api' => ['/no-such-thing'];
+    }
+
+    public function testLeavesTheErrorsOfApiPlatformOperationsToApiPlatform(): void
+    {
+        $event = $this->exceptionEvent('/api/accounts/1', new \RuntimeException('Something broke'));
+        $event->getRequest()->attributes->set('_api_resource_class', \stdClass::class);
+
+        self::subscriber()->onException($event);
+
+        self::assertNull($event->getResponse());
     }
 
     public function testServerErrorRevealsNothingOfItsCause(): void

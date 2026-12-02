@@ -10,8 +10,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Errors of /api routes that API Platform does not handle (POST /api/login_check, unknown paths) use the same
- * Problem Details shape as the rest of the API instead of Symfony's generic error page.
+ * Errors of routes that API Platform does not handle (POST /api/login_check, unknown paths) use the same Problem
+ * Details shape as the rest of the API instead of Symfony's generic error page.
  */
 final class NonResourceRouteProblemApiTest extends WebTestCase
 {
@@ -130,11 +130,25 @@ final class NonResourceRouteProblemApiTest extends WebTestCase
         yield 'unknown path' => ['/api/no-such-thing'];
     }
 
-    public function testUnknownApiPathIsNotFound(): void
+    /**
+     * The application is only the API: an unknown address outside /api is a problem as well.
+     */
+    #[DataProvider('unknownPaths')]
+    public function testUnknownPathIsNotFound(string $path): void
     {
-        $this->client->request('GET', '/api/no-such-thing');
+        $this->client->request('GET', $path);
 
         $this->assertProblem(404, 'http.not_found', 'Not Found.');
+        self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unknownPaths(): iterable
+    {
+        yield 'under /api' => ['/api/no-such-thing'];
+        yield 'outside /api' => ['/no-such-thing'];
     }
 
     public function testValidLoginStillReturnsAToken(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
-use App\Http\ApiPath;
 use App\Http\Preconditions;
 use App\Http\ProblemResponse;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -13,8 +12,8 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Evaluates If-Match and If-None-Match (Preconditions) on the /api addresses outside API Platform: the login and the
- * token addresses, answered by the firewall. They have no representation, so If-Match always fails there (RFC 9110,
+ * Evaluates If-Match and If-None-Match (Preconditions) on the addresses outside API Platform: the login and the token
+ * addresses, answered by the firewall. They have no representation, so If-Match always fails there (RFC 9110,
  * section 13.1.1) and the request gets 412 before anything is done. API Platform operations: PreconditionProvider.
  */
 final readonly class PreconditionSubscriber implements EventSubscriberInterface
@@ -36,7 +35,6 @@ final readonly class PreconditionSubscriber implements EventSubscriberInterface
         if (
             !$event->isMainRequest()
             || $request->isMethodCacheable()
-            || !ApiPath::matches($request->getPathInfo())
             || $request->attributes->has('_api_resource_class')
         ) {
             return;
