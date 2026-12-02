@@ -1,6 +1,5 @@
 .DEFAULT_GOAL := help
 
-APP_CONTAINER=php
 DB_CONTAINER=postgres
 DB_NAME=finance
 DB_USER=finance
@@ -9,6 +8,9 @@ APP_HOST=localhost
 APP_PORT=8081
 APP_USER_EMAIL=twoj@email.pl
 APP_USER_PASSWORD=haslo123
+
+PHP = docker compose exec php
+FRONT = docker compose exec front
 
 ## ========================
 ## 🆘 Help
@@ -61,8 +63,8 @@ down:
 	docker compose down
 
 restart:
-	docker compose down
-	docker compose up -d --build
+	$(MAKE) down
+	$(MAKE) build
 
 # Fetches the newest php:8.5-fpm patch release (security fixes) instead of reusing the cached base image.
 pull:
@@ -75,40 +77,40 @@ logs:
 ## 🐚 Shell
 ## ========================
 shell:
-	docker compose exec $(APP_CONTAINER) bash
+	$(PHP) bash
 
 ## ========================
 ## 📦 Symfony / Composer
 ## ========================
 install:
-	docker compose exec $(APP_CONTAINER) composer install
-	docker compose exec -e JWT_PASSPHRASE= $(APP_CONTAINER) php bin/console lexik:jwt:generate-keypair --skip-if-exists --no-interaction
+	$(PHP) composer install
+	$(PHP) env JWT_PASSPHRASE= php bin/console lexik:jwt:generate-keypair --skip-if-exists --no-interaction
 
 cache-clear:
-	docker compose exec $(APP_CONTAINER) php bin/console cache:clear
+	$(PHP) php bin/console cache:clear
 
 ## ========================
 ## 🗄️ Doctrine
 ## ========================
 diff-dry:
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:schema:update --dump-sql
+	$(PHP) php bin/console doctrine:schema:update --dump-sql
 
 diff:
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:migrations:diff
+	$(PHP) php bin/console doctrine:migrations:diff
 
 migrate:
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:migrations:migrate --no-interaction
+	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction
 
 db-reset:
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:database:drop --force
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:database:create
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:migrations:migrate --no-interaction
+	$(PHP) php bin/console doctrine:database:drop --force
+	$(PHP) php bin/console doctrine:database:create
+	$(MAKE) migrate
 
 fixtures:
-	docker compose exec $(APP_CONTAINER) php bin/console doctrine:fixtures:load --no-interaction
+	$(PHP) php bin/console doctrine:fixtures:load --no-interaction
 
 user:
-	docker compose exec $(APP_CONTAINER) php bin/console app:create-user '$(APP_USER_EMAIL)' '$(APP_USER_PASSWORD)'
+	$(PHP) php bin/console app:create-user '$(APP_USER_EMAIL)' '$(APP_USER_PASSWORD)'
 
 token:
 	curl -X POST http://$(APP_HOST):$(APP_PORT)/api/login_check \
@@ -132,39 +134,36 @@ db-restore:
 ## ========================
 TEST_PATH ?=
 
-test:
-	docker exec finance-php-dev php bin/console cache:clear -n --env=test
-	docker exec finance-php-dev php bin/console doctrine:database:drop --force --env=test || true
-	docker exec finance-php-dev php bin/console doctrine:database:create --env=test
-	docker exec finance-php-dev php bin/console doctrine:migrations:migrate -n --env=test
-	docker exec finance-php-dev php bin/console doctrine:fixtures:load -n --env=test
-	docker exec finance-php-dev php bin/console cache:clear -n --env=test
-	docker exec -t finance-php-dev vendor/bin/phpunit --colors=always --coverage-text --only-summary-for-coverage-text tests/$(TEST_PATH)
-	docker exec finance-php-dev vendor/bin/phpstan analyse --memory-limit 1G
-	docker exec finance-php-dev vendor/bin/php-cs-fixer fix
-	docker exec finance-front-dev sh -c 'npm test'
-	docker exec finance-php-dev php -r 'echo date("H:i"), PHP_EOL;'
+# A clean test database with the fixtures, for test and coverage.
+test-db:
+	$(PHP) php bin/console cache:clear -n --env=test
+	$(PHP) php bin/console doctrine:database:drop --force --env=test || true
+	$(PHP) php bin/console doctrine:database:create --env=test
+	$(PHP) php bin/console doctrine:migrations:migrate -n --env=test
+	$(PHP) php bin/console doctrine:fixtures:load -n --env=test
+	$(PHP) php bin/console cache:clear -n --env=test
+
+test: test-db
+	$(PHP) vendor/bin/phpunit --colors=always --only-summary-for-coverage-text tests/$(TEST_PATH)
+	$(MAKE) phpstan
+	$(MAKE) php-cs-fixer
+	$(FRONT) npm test
+	$(PHP) php -r 'echo date("H:i"), PHP_EOL;'
 
 # Which code the tests run: a summary in the terminal and HTML reports. Xdebug measures the backend in its coverage
 # mode for this run only (it debugs otherwise), so the PHP tests take a few times longer than in make test.
-coverage:
-	docker exec finance-php-dev php bin/console cache:clear -n --env=test
-	docker exec finance-php-dev php bin/console doctrine:database:drop --force --env=test || true
-	docker exec finance-php-dev php bin/console doctrine:database:create --env=test
-	docker exec finance-php-dev php bin/console doctrine:migrations:migrate -n --env=test
-	docker exec finance-php-dev php bin/console doctrine:fixtures:load -n --env=test
-	docker exec finance-php-dev php bin/console cache:clear -n --env=test
-	docker exec -t -e XDEBUG_MODE=coverage finance-php-dev vendor/bin/phpunit --colors=always \
+coverage: test-db
+	$(PHP) env XDEBUG_MODE=coverage vendor/bin/phpunit --colors=always \
 		--coverage-html var/coverage --coverage-text --only-summary-for-coverage-text
-	docker exec finance-front-dev sh -c 'npm run coverage'
+	$(FRONT) npm run coverage
 	@echo ""
 	@echo "Reports: backend/var/coverage/index.html (backend), frontend/coverage/index.html (React)"
 
 phpstan:
-	docker exec finance-php-dev vendor/bin/phpstan analyse --memory-limit 1G
+	$(PHP) vendor/bin/phpstan analyse --memory-limit 1G
 
 php-cs-fixer:
-	docker exec finance-php-dev vendor/bin/php-cs-fixer fix
+	$(PHP) vendor/bin/php-cs-fixer fix
 
 .PHONY: symfony
 symfony:
