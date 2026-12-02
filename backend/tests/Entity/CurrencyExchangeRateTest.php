@@ -38,7 +38,6 @@ final class CurrencyExchangeRateTest extends TestCase
         $money = $rate->getRateToPlnAsMoney();
 
         self::assertSame(41234, $money->getMinorUnits());
-        self::assertSame(4, $money->getScale());
         self::assertSame('4.1234', $money->toDecimalString());
     }
 

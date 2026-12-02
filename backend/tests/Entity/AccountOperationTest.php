@@ -61,7 +61,7 @@ final class AccountOperationTest extends TestCase
 
         self::assertSame(-15000, $money->getMinorUnits());
         self::assertSame('CHF', $money->getCurrencyCode());
-        self::assertSame(2, $money->getScale());
+        self::assertSame('-150.00', $money->toDecimalString());
     }
 
     public function testConstructorSetsAllRequiredFields(): void

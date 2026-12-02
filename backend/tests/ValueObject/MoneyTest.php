@@ -15,7 +15,7 @@ final class MoneyTest extends TestCase
 
         self::assertSame(15000, $money->getMinorUnits());
         self::assertSame('PLN', $money->getCurrencyCode());
-        self::assertSame(2, $money->getScale());
+        self::assertSame('150.00', $money->toDecimalString());
     }
 
     public function testFromDecimalStringParsesAndRounds(): void
@@ -75,7 +75,7 @@ final class MoneyTest extends TestCase
 
         self::assertSame(41234, $result->getMinorUnits()); // 412.34 PLN
         self::assertSame('PLN', $result->getCurrencyCode());
-        self::assertSame(2, $result->getScale());
+        self::assertSame('412.34', $result->toDecimalString());
     }
 
     public function testConvertToPlnRoundsHalfUpInsteadOfTruncating(): void

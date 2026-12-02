@@ -260,7 +260,6 @@ final class SummaryServiceTest extends KernelTestCase
         $money = $summary['ratesByBank'][$bank->getName()]['CHF'];
 
         self::assertInstanceOf(Money::class, $money);
-        self::assertSame(4, $money->getScale());
         self::assertSame(41234, $money->getMinorUnits());
         self::assertSame('4.1234', $money->toDecimalString());
     }

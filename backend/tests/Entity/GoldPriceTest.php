@@ -42,7 +42,7 @@ final class GoldPriceTest extends TestCase
 
         self::assertSame(500000, $money->getMinorUnits());
         self::assertSame('PLN', $money->getCurrencyCode());
-        self::assertSame(2, $money->getScale());
+        self::assertSame('5000.00', $money->toDecimalString());
     }
 
     private function createGoldAsset(): GoldAsset

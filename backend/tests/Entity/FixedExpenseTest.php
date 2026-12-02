@@ -71,7 +71,7 @@ final class FixedExpenseTest extends TestCase
 
         self::assertSame(-5000, $money->getMinorUnits());
         self::assertSame('PLN', $money->getCurrencyCode());
-        self::assertSame(2, $money->getScale());
+        self::assertSame('-50.00', $money->toDecimalString());
     }
 
     public function testConstructorSetsAllRequiredFields(): void

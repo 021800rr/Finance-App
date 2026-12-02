@@ -135,7 +135,7 @@ final readonly class Money
 
     /**
      * Compares two amounts by value, currency and scale — all three must match for the objects to
-     * be considered equal. (Tests.).
+     * be considered equal.
      */
     public function equals(self $other): bool
     {
@@ -158,14 +158,6 @@ final readonly class Money
     public function getCurrencyCode(): string
     {
         return $this->currencyCode;
-    }
-
-    /**
-     * Returns the number of decimal places used by this amount. (Tests.).
-     */
-    public function getScale(): int
-    {
-        return $this->scale;
     }
 
     /**
