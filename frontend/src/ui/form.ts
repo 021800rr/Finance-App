@@ -1,6 +1,6 @@
 import type { Violation } from '../api'
 import { violationMessage } from '../messages'
-import { amountSeparators } from '../money'
+import { AMOUNT_SEPARATORS } from '../money'
 
 // What the forms share: the look of their fields, the date range, the amount rules, the API's field errors.
 
@@ -53,10 +53,10 @@ export function amountCharacters(text: string, allowMinus: boolean): string {
   return minus + kept.replace(/-/g, '')
 }
 
-// The amount of a form as the API takes it, a plain decimal number with a dot, whichever convention it was typed
-// in: '1234,56' (Polish), '1,234.56' (English) and '1234.56' all give '1234.56'. Amounts have cents only, so the
-// last comma or dot is the decimal one unless three digits follow it; every other one groups thousands ('3,200' and
-// '3.200' are 3200). This does not depend on the language, which may change while a form is filled in.
+// The amount of a form as the API takes it, a plain decimal number with a dot, whichever convention it was typed or
+// pasted in: '1234,56' (Polish), '1,234.56' (as in the US) and '1234.56' all give '1234.56'. Amounts have cents only,
+// so the last comma or dot is the decimal one unless three digits follow it; every other one groups thousands
+// ('3,200' and '3.200' are 3200).
 export function toApiAmount(amount: string): string {
   const last = Math.max(amount.lastIndexOf(','), amount.lastIndexOf('.'))
   const fraction = last === -1 ? '' : amount.slice(last + 1)
@@ -74,9 +74,9 @@ export function toApiDecimal(number: string): string {
   return number.replace(/,/g, '.')
 }
 
-// The amount of the API as one types it in the language of the app: '-3200.00' → '-3200,00' in Polish.
+// The amount of the API as one types it in Polish: '-3200.00' → '-3200,00'.
 export function formAmount(amount: string): string {
-  return amount.replace('.', amountSeparators().decimal)
+  return amount.replace('.', AMOUNT_SEPARATORS.decimal)
 }
 
 // The API's field errors on the fields of a form, in Polish; the first error of a field wins.

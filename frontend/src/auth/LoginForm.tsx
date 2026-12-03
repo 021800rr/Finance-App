@@ -1,6 +1,5 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { LanguageSwitcher } from '../layout/LanguageSwitcher'
 import { inputClass } from '../ui/form'
 import { useAuth } from './AuthContext'
 
@@ -37,10 +36,7 @@ export function LoginForm() {
         onSubmit={(event) => { void handleSubmit(event) }}
         className="w-full max-w-sm space-y-4 rounded-xl bg-white dark:bg-slate-900 p-8 shadow"
       >
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Finance</h1>
-          <LanguageSwitcher />
-        </div>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Finance</h1>
         <label className="block">
           <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{t('login.email')}</span>
           <input name="email" type="email" autoComplete="username" required

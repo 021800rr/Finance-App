@@ -9,7 +9,7 @@ function translated(key: string, domains: string[], params: Record<string, strin
   return ns === undefined ? undefined : i18n.t(key, { ns, ...params })
 }
 
-// The text of a field error in the language of the app; the API's English one when the code has no translation.
+// The text of a field error in Polish; the API's English one when the code has no translation.
 export function violationMessage(violation: Violation): string {
   return (violation.code === undefined ? undefined : translated(violation.code, ['validators'], violation.params))
     ?? violation.message

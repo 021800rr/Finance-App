@@ -2,7 +2,7 @@ import type { AriaAttributes } from 'react'
 import { CalendarDaysIcon } from '@heroicons/react/24/outline'
 import * as React from 'react'
 import { DayPicker } from 'react-day-picker'
-import { enUS, pl } from 'react-day-picker/locale'
+import { pl } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
 import { useTranslation } from 'react-i18next'
 import { dateFromValue, valueFromDate } from './form'
@@ -18,10 +18,10 @@ type Props = Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby'> & {
 }
 
 // A date typed as YYYY-MM-DD (as the tables and the API show it) or picked in a calendar. The calendar of
-// <input type="date"> speaks the language of the browser; this one follows the language of the app, with its first
-// day of the week, and offers no day outside min-max.
+// <input type="date"> speaks the language of the browser; this one speaks Polish, with Monday as the first day of the
+// week, and offers no day outside min-max.
 export function DateInput({ id, value, onChange, min, max, className, ...aria }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [open, setOpen] = React.useState(false)
   const box = React.useRef<HTMLDivElement>(null)
   const button = React.useRef<HTMLButtonElement>(null)
@@ -100,7 +100,7 @@ export function DateInput({ id, value, onChange, min, max, className, ...aria }:
                 button.current?.focus()
               }
             }}
-            locale={i18n.resolvedLanguage === 'en' ? enUS : pl}
+            locale={pl}
             startMonth={first}
             endMonth={last}
             disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}

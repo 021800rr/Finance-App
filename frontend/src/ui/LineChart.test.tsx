@@ -1,7 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import type { ChartConfiguration, Plugin } from 'chart.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import i18n from '../i18n'
 import { formatAmount } from '../money'
 import { fakeMatchMedia } from '../test/fakeMatchMedia'
 import { dateFromValue } from './form'
@@ -101,7 +100,7 @@ describe('LineChart', () => {
     expect(xAxis()).toMatchObject({ min: at('2026-11-03'), max: at('2026-11-05') })
   })
 
-  it('labels the dates of the data, in the language of the app', async () => {
+  it('labels the dates of the data, in Polish', () => {
     showChart()
     const axis = { ticks: [] as { value: number }[] }
 
@@ -109,13 +108,6 @@ describe('LineChart', () => {
 
     expect(axis.ticks).toEqual([{ value: at('2026-11-03') }, { value: at('2026-11-04') }, { value: at('2026-11-05') }])
     expect(xAxis().ticks.callback(at('2026-11-03'))).toBe('03.11.26')
-    try {
-      await act(() => i18n.changeLanguage('en'))
-
-      expect(xAxis().ticks.callback(at('2026-11-03'))).toBe('11/03/26')
-    } finally {
-      await act(() => i18n.changeLanguage('pl'))
-    }
   })
 
   // The dark: classes do not reach a canvas.

@@ -1,12 +1,14 @@
 import { Chart, Legend, LinearScale, LineController, LineElement, type Plugin, PointElement } from 'chart.js'
 import * as React from 'react'
-import { useTranslation } from 'react-i18next'
 import { formatAmount } from '../money'
 import { labelledTicks } from './chartTicks'
 import { dateFromValue } from './form'
 import { usePrefersDark } from './usePrefersDark'
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, Legend)
+
+// The dates and the numbers of the chart in Polish, whatever the language of the browser.
+const LOCALE = 'pl-PL'
 
 // One line of a chart: its name and its values by date, as the API sends them: { '2026-11-05': '4.5590' }.
 export type Series = { label: string; values: Record<string, string> }
@@ -23,8 +25,6 @@ type Props = {
 // The line chart of the web app (assets/js/line-chart.mjs): one line per series over the dates, the labels at dates of
 // the data, and under the cursor a vertical line at the nearest date, whose values appear under the chart.
 export function LineChart({ series, colors, xTitle, yTitle }: Props) {
-  const { i18n } = useTranslation()
-  const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'pl-PL'
   const canvas = React.useRef<HTMLCanvasElement>(null)
   const dark = usePrefersDark()
   // the date under the cursor, YYYY-MM-DD
@@ -40,7 +40,7 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
       .filter((date) => dateFromValue(date) !== undefined)
       .sort()
     const timestamps = dates.map(timestampOf)
-    const tickFormat = new Intl.DateTimeFormat(locale, { year: '2-digit', month: '2-digit', day: '2-digit' })
+    const tickFormat = new Intl.DateTimeFormat(LOCALE, { year: '2-digit', month: '2-digit', day: '2-digit' })
 
     // The vertical line at the date nearest to the cursor; it tells the page which date that is.
     let hoverX: number | null = null
@@ -102,8 +102,8 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
       },
       plugins: [hoverLine],
       options: {
-        // the numbers of the axes in the language of the app, not of the browser
-        locale,
+        // the numbers of the axes in Polish, not in the language of the browser
+        locale: LOCALE,
         responsive: true,
         maintainAspectRatio: false,
         scales: {
@@ -137,10 +137,10 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
     })
 
     return () => chart.destroy()
-  }, [series, colors, xTitle, yTitle, locale, dark])
+  }, [series, colors, xTitle, yTitle, dark])
 
   const hoveredDate = hovered === null ? undefined : dateFromValue(hovered)
-  const dateFormat = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const dateFormat = new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: '2-digit', day: '2-digit' })
 
   return (
     <div>

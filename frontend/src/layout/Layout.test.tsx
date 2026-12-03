@@ -30,7 +30,7 @@ function showLayout(address = '/') {
 
 const toggle = () => screen.getByRole('button', { name: /menu/i })
 
-// The links, the search, the language and the logout: shown on a narrow screen only while open.
+// The links, the search and the logout: shown on a narrow screen only while open.
 function menu() {
   const menuId = toggle().getAttribute('aria-controls')
 

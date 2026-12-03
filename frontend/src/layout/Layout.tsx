@@ -6,7 +6,6 @@ import { LogoutButton } from '../auth/LogoutButton'
 import { SearchBox } from '../search/SearchBox'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { Loading } from '../ui/Feedback'
-import { LanguageSwitcher } from './LanguageSwitcher'
 
 // The same menu as in the web app (templates/partials/_navbar.html.twig), with the same addresses and texts.
 const MENU = [
@@ -92,7 +91,6 @@ export function Layout() {
             <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600
               dark:text-slate-400 xl:ml-auto xl:shrink-0 xl:flex-nowrap xl:whitespace-nowrap">
               <SearchBox key={phrase} initial={phrase} />
-              <LanguageSwitcher />
               <LogoutButton />
             </div>
           </div>
