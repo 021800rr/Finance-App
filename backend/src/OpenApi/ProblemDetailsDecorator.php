@@ -61,11 +61,12 @@ final readonly class ProblemDetailsDecorator implements OpenApiFactoryInterface
         'POST /api/contractors' => 'A contractor with this name already exists (type contractor.name_not_unique).',
         'POST /api/account_operations' => self::CONTRACTOR_RACE_DESCRIPTION,
         'PATCH /api/account_operations/{id}' => self::CONTRACTOR_RACE_DESCRIPTION,
-        'POST /api/fixed_expenses' => self::CONTRACTOR_RACE_DESCRIPTION,
+        'POST /api/households/{householdId}/fixed_expenses' => self::CONTRACTOR_RACE_DESCRIPTION,
         'PATCH /api/fixed_expenses/{id}' => self::CONTRACTOR_RACE_DESCRIPTION,
-        'PATCH /api/accounts/{id}' => 'Another request changed the main account at the same moment '
+        'PATCH /api/accounts/{id}' => 'Another request changed the main account of the household at the same moment '
             .'(type account.main_changed_concurrently).',
-        'POST /api/fixed_expenses/plan' => 'The expenses cannot be planned (type fixed_expense.plan_*). '
+        'POST /api/households/{householdId}/fixed_expenses/plan' => 'The expenses cannot be planned '
+            .'(type fixed_expense.plan_*). '
             .'Nothing was created.',
     ];
 

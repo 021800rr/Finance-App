@@ -17,7 +17,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class AccountInput
 {
     private const string IS_MAIN_DESCRIPTION =
-        'Send true to make this the main account; the previous main account is unset automatically. '
+        'Send true to make this the main account of its household; the previous main account of the same household '
+        .'is unset automatically. '
         .'Leave this field out to keep the current state.';
 
     #[ApiProperty(

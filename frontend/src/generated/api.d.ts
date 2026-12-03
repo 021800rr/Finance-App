@@ -43,7 +43,7 @@ export interface paths {
         head?: never;
         /**
          * Updates the Account resource.
-         * @description Updates an account. "hidden" mirrors the web app's "Hide"/"Show" toggle. "isMain" mirrors the ☆ toggle: true makes this the main account and unsets the previous one. No other edits are supported.
+         * @description Updates an account. "hidden" mirrors the web app's "Hide"/"Show" toggle. "isMain" mirrors the ☆ toggle: true makes this the main account of its household and unsets the previous main account of the same household. No other edits are supported.
          */
         patch: operations["api_accounts_id_patch"];
         trace?: never;
@@ -295,7 +295,7 @@ export interface paths {
         put?: never;
         /**
          * Creates a CurrencyExchangeRate resource.
-         * @description Adds a new exchange rate. Multiple rates for the same bank, currency and date are allowed; the most recent date (and, within a date, highest id) is treated as the current rate. As in the web form, the bank must have at least one visible (not hidden) account in a currency other than PLN, and the currency must not be PLN; otherwise the request is rejected with 422.
+         * @description Adds a new exchange rate. Multiple rates for the same bank, currency and date are allowed; the most recent date (and, within a date, highest id) is treated as the current rate. The bank must have at least one visible (not hidden) account in a currency other than PLN, and the currency must not be PLN; otherwise the request is rejected with 422.
          */
         post: operations["api_currency_exchange_rates_post"];
         delete?: never;
@@ -368,30 +368,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/fixed_expenses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Retrieves the collection of FixedExpense resources.
-         * @description Lists all fixed expenses, ordered by day then by id descending (same order as the web list).
-         */
-        get: operations["api_fixed_expenses_get_collection"];
-        put?: never;
-        /**
-         * Creates a FixedExpense resource.
-         * @description Creates a new fixed expense. Give contractorId, contractorName or both (of the same contractor); a contractorName that matches no contractor creates one. Amount must be negative and is always in PLN.
-         */
-        post: operations["api_fixed_expenses_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/fixed_expenses/{id}": {
         parameters: {
             query?: never;
@@ -415,12 +391,36 @@ export interface paths {
         head?: never;
         /**
          * Updates the FixedExpense resource.
-         * @description Updates an existing fixed expense. Send the contractor as in POST, but only when it changes: a contractorId or a contractorName that differs from the current contractor assigns the fixed expense to that contractor (created when the name is new).
+         * @description Updates an existing fixed expense. Send the contractor as in POST, but only when it changes: a contractorId or a contractorName that differs from the current contractor assigns the fixed expense to that contractor (created when the name is new). A householdId of another household moves the fixed expense there; its address stays the same.
          */
         patch: operations["api_fixed_expenses_id_patch"];
         trace?: never;
     };
-    "/api/fixed_expenses/plan": {
+    "/api/households/{householdId}/fixed_expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retrieves the collection of FixedExpense resources.
+         * @description Lists the fixed expenses of one household, ordered by day then by id descending (same order as the web list). Responds with 404 when the household does not exist.
+         */
+        get: operations["api_households_householdIdfixed_expenses_get_collection"];
+        put?: never;
+        /**
+         * Creates a FixedExpense resource.
+         * @description Creates a new fixed expense of the household. Give contractorId, contractorName or both (of the same contractor); a contractorName that matches no contractor creates one. Amount must be negative and is always in PLN. Responds with 404 when the household does not exist.
+         */
+        post: operations["api_households_householdIdfixed_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/households/{householdId}/fixed_expenses/plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -431,9 +431,9 @@ export interface paths {
         put?: never;
         /**
          * Creates a FixedExpensePlan resource.
-         * @description Creates one operation on the main account for every fixed expense, dated in the next calendar month. Takes no request body. Responds with 409 when no account is marked as main, when the main account is hidden, or when a matching operation already exists (nothing is created then).
+         * @description Creates one operation on the main account of the household for every fixed expense of the household, dated in the next calendar month. Takes no request body. Responds with 404 when the household does not exist, and with 409 when the household has no main account, when its main account is hidden or in another currency, or when a matching operation already exists (nothing is created then).
          */
-        post: operations["api_fixed_expensesplan_post"];
+        post: operations["api_households_householdIdfixed_expensesplan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -745,7 +745,7 @@ export interface paths {
         };
         /**
          * Retrieves a Summary resource.
-         * @description Financial summary across all accounts. By default hidden accounts are excluded from both the accounts list and all totals, mirroring the web app's "Show hidden" toggle. Pass ?showHidden=true to include them. An account row in another currency carries "rate": the bank's latest stored rate to PLN; a PLN account and one whose bank has no rate stored (see "missingRate") have none. "isMain" marks the main account (the ★ in the web app); at most one account has it. "byType", "retirementBalance" and "retirementBalanceWithGold" cover only own-funds accounts; "byHousehold" splits the totals of all accounts (and our gold) by household.
+         * @description Financial summary across all accounts. By default hidden accounts are excluded from both the accounts list and all totals, mirroring the web app's "Show hidden" toggle. Pass ?showHidden=true to include them. An account row in another currency carries "rate": the bank's latest stored rate to PLN; a PLN account and one whose bank has no rate stored (see "missingRate") have none. "isMain" marks the main account of a household (the ★ in the web app); each household has at most one, and "householdId" says whose it is. "byType", "retirementBalance" and "retirementBalanceWithGold" cover only own-funds accounts; "byHousehold" splits the totals of all accounts (and our gold) by household.
          */
         get: operations["api_summary_get"];
         put?: never;
@@ -818,7 +818,7 @@ export interface components {
              */
             hidden: boolean;
             /**
-             * @description Whether this is the main account.
+             * @description Whether this is the main account of its household.
              * @example true
              */
             isMain: boolean;
@@ -891,7 +891,7 @@ export interface components {
              */
             hasFutureOperations?: boolean;
         };
-        /** @description Updates an account. "hidden" mirrors the web app's "Hide"/"Show" toggle. "isMain" mirrors the ☆ toggle: true makes this the main account and unsets the previous one. No other edits are supported. */
+        /** @description Updates an account. "hidden" mirrors the web app's "Hide"/"Show" toggle. "isMain" mirrors the ☆ toggle: true makes this the main account of its household and unsets the previous main account of the same household. No other edits are supported. */
         "Account.AccountInput.jsonMergePatch": {
             /**
              * @description Whether the account is hidden from the summary/list views. A hidden account cannot be chosen for a new operation or transfer; its existing operations can still be updated.
@@ -899,7 +899,7 @@ export interface components {
              */
             hidden?: boolean | null;
             /**
-             * @description Send true to make this the main account; the previous main account is unset automatically. Leave this field out to keep the current state.
+             * @description Send true to make this the main account of its household; the previous main account of the same household is unset automatically. Leave this field out to keep the current state.
              * @example true
              */
             isMain?: boolean;
@@ -985,7 +985,7 @@ export interface components {
              */
             operationDate?: string | null;
             /**
-             * @description Amount as a decimal string, e.g. "50.00". Positive for income, negative for expense (exact sign convention follows the same rule as the Twig form). Cannot be zero. Required.
+             * @description Amount as a decimal string, e.g. "50.00". Positive for income, negative for expense. Cannot be zero. Required.
              * @example 50.00
              */
             amount?: string | null;
@@ -1029,7 +1029,7 @@ export interface components {
              */
             operationDate: string | null;
             /**
-             * @description Amount as a decimal string, e.g. "50.00". Positive for income, negative for expense (exact sign convention follows the same rule as the Twig form). Cannot be zero. Required.
+             * @description Amount as a decimal string, e.g. "50.00". Positive for income, negative for expense. Cannot be zero. Required.
              * @example 50.00
              */
             amount: string | null;
@@ -1155,7 +1155,7 @@ export interface components {
              */
             rateToPln: string;
         };
-        /** @description Adds a new exchange rate. Multiple rates for the same bank, currency and date are allowed; the most recent date (and, within a date, highest id) is treated as the current rate. As in the web form, the bank must have at least one visible (not hidden) account in a currency other than PLN, and the currency must not be PLN; otherwise the request is rejected with 422. */
+        /** @description Adds a new exchange rate. Multiple rates for the same bank, currency and date are allowed; the most recent date (and, within a date, highest id) is treated as the current rate. The bank must have at least one visible (not hidden) account in a currency other than PLN, and the currency must not be PLN; otherwise the request is rejected with 422. */
         "CurrencyExchangeRate.CurrencyExchangeRateInput": {
             /**
              * @description Id of the bank this rate applies to. Required; the bank must have at least one visible account in a currency other than PLN, otherwise it is rejected.
@@ -1191,13 +1191,18 @@ export interface components {
         } & {
             [key: string]: string;
         };
-        /** @description Lists all fixed expenses, ordered by day then by id descending (same order as the web list). */
+        /** @description Lists the fixed expenses of one household, ordered by day then by id descending (same order as the web list). Responds with 404 when the household does not exist. */
         FixedExpense: {
             /**
              * @description Fixed expense id.
              * @example 1
              */
             id: number;
+            /**
+             * @description Id of the household the fixed expense belongs to.
+             * @example 1
+             */
+            householdId: number;
             /**
              * @description Id of the contractor.
              * @example 10
@@ -1229,7 +1234,45 @@ export interface components {
              */
             description?: string;
         };
-        /** @description Creates a new fixed expense. Give contractorId, contractorName or both (of the same contractor); a contractorName that matches no contractor creates one. Amount must be negative and is always in PLN. */
+        /** @description Updates an existing fixed expense. Send the contractor as in POST, but only when it changes: a contractorId or a contractorName that differs from the current contractor assigns the fixed expense to that contractor (created when the name is new). A householdId of another household moves the fixed expense there; its address stays the same. */
+        "FixedExpense.FixedExpenseChangeInput.jsonMergePatch": {
+            /**
+             * @description Id of the household the fixed expense belongs to. Leave it out to keep the household; another household moves the fixed expense there.
+             * @example 1
+             */
+            householdId?: number | null;
+            /**
+             * @description Fixed expense id. Read-only, ignored on write.
+             * @example 1
+             */
+            readonly id?: number | null;
+            /**
+             * @description Id of an existing contractor. Send it alone, or with the name of the same contractor. Null is allowed only on update, together with contractorName, to replace the contractor.
+             * @example 10
+             */
+            contractorId?: number | null;
+            /**
+             * @description Contractor name, trimmed; letter case matters. Alone, it finds the contractor or creates a new one. With contractorId, it must be the name of that contractor. Null and a blank name are rejected.
+             * @example Example contractor
+             */
+            contractorName?: string | null;
+            /**
+             * @description Day of the month the expense is due, 1-28. Required.
+             * @example 10
+             */
+            day?: number | null;
+            /**
+             * @description Amount as a decimal string. Must be negative, e.g. "-200.00". Always in PLN. Required.
+             * @example -200.00
+             */
+            amount?: string | null;
+            /**
+             * @description Free-text note. Optional, at most 255 characters after trimming. Surrounding spaces are removed; a blank note is stored as null.
+             * @example Rent
+             */
+            description?: string | null;
+        };
+        /** @description Creates a new fixed expense of the household. Give contractorId, contractorName or both (of the same contractor); a contractorName that matches no contractor creates one. Amount must be negative and is always in PLN. Responds with 404 when the household does not exist. */
         "FixedExpense.FixedExpenseInput": {
             /**
              * @description Fixed expense id. Read-only, ignored on write.
@@ -1262,43 +1305,10 @@ export interface components {
              */
             description?: string | null;
         };
-        /** @description Updates an existing fixed expense. Send the contractor as in POST, but only when it changes: a contractorId or a contractorName that differs from the current contractor assigns the fixed expense to that contractor (created when the name is new). */
-        "FixedExpense.FixedExpenseInput.jsonMergePatch": {
-            /**
-             * @description Fixed expense id. Read-only, ignored on write.
-             * @example 1
-             */
-            readonly id?: number | null;
-            /**
-             * @description Id of an existing contractor. Send it alone, or with the name of the same contractor. Null is allowed only on update, together with contractorName, to replace the contractor.
-             * @example 10
-             */
-            contractorId?: number | null;
-            /**
-             * @description Contractor name, trimmed; letter case matters. Alone, it finds the contractor or creates a new one. With contractorId, it must be the name of that contractor. Null and a blank name are rejected.
-             * @example Example contractor
-             */
-            contractorName?: string | null;
-            /**
-             * @description Day of the month the expense is due, 1-28. Required.
-             * @example 10
-             */
-            day?: number | null;
-            /**
-             * @description Amount as a decimal string. Must be negative, e.g. "-200.00". Always in PLN. Required.
-             * @example -200.00
-             */
-            amount?: string | null;
-            /**
-             * @description Free-text note. Optional, at most 255 characters after trimming. Surrounding spaces are removed; a blank note is stored as null.
-             * @example Rent
-             */
-            description?: string | null;
-        };
-        /** @description Creates one operation on the main account for every fixed expense, dated in the next calendar month. Takes no request body. Responds with 409 when no account is marked as main, when the main account is hidden, or when a matching operation already exists (nothing is created then). */
+        /** @description Creates one operation on the main account of the household for every fixed expense of the household, dated in the next calendar month. Takes no request body. Responds with 404 when the household does not exist, and with 409 when the household has no main account, when its main account is hidden or in another currency, or when a matching operation already exists (nothing is created then). */
         FixedExpensePlan: {
             /**
-             * @description Id of the main account the operations were created on.
+             * @description Id of the main account of the household the operations were created on.
              * @example 1
              */
             accountId: number;
@@ -1457,7 +1467,7 @@ export interface components {
              */
             email: string;
         };
-        /** @description Financial summary across all accounts. By default hidden accounts are excluded from both the accounts list and all totals, mirroring the web app's "Show hidden" toggle. Pass ?showHidden=true to include them. An account row in another currency carries "rate": the bank's latest stored rate to PLN; a PLN account and one whose bank has no rate stored (see "missingRate") have none. "isMain" marks the main account (the ★ in the web app); at most one account has it. "byType", "retirementBalance" and "retirementBalanceWithGold" cover only own-funds accounts; "byHousehold" splits the totals of all accounts (and our gold) by household. */
+        /** @description Financial summary across all accounts. By default hidden accounts are excluded from both the accounts list and all totals, mirroring the web app's "Show hidden" toggle. Pass ?showHidden=true to include them. An account row in another currency carries "rate": the bank's latest stored rate to PLN; a PLN account and one whose bank has no rate stored (see "missingRate") have none. "isMain" marks the main account of a household (the ★ in the web app); each household has at most one, and "householdId" says whose it is. "byType", "retirementBalance" and "retirementBalanceWithGold" cover only own-funds accounts; "byHousehold" splits the totals of all accounts (and our gold) by household. */
         Summary: {
             /** @description The accounts, in the order of the web app: their sort order, then account number. */
             accounts: components["schemas"]["SummaryAccount_noid"][];
@@ -1594,6 +1604,11 @@ export interface components {
              */
             hidden: boolean;
             /**
+             * @description Id of the household the account belongs to.
+             * @example 1
+             */
+            householdId: number;
+            /**
              * @description Household name.
              * @example Dom
              */
@@ -1633,7 +1648,7 @@ export interface components {
              */
             missingRate: boolean;
             /**
-             * @description Whether this is the main account (the ★ in the web app); at most one account is.
+             * @description Whether this is the main account of its household (the ★ in the web app); each household has at most one, so several accounts of the list can be main.
              * @example false
              */
             isMain: boolean;
@@ -2077,7 +2092,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Another request changed the main account at the same moment (type account.main_changed_concurrently). */
+            /** @description Another request changed the main account of the household at the same moment (type account.main_changed_concurrently). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4185,215 +4200,6 @@ export interface operations {
             };
         };
     };
-    api_fixed_expenses_get_collection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description FixedExpense collection */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FixedExpense"][];
-                };
-            };
-            /** @description Not modified: If-None-Match names the entity tag (ETag) of the current representation, so the client's copy is still current. No content (RFC 9110, section 13.1.2). */
-            304: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
-            401: {
-                headers: {
-                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 401
-                         * @constant
-                         */
-                        status?: 401;
-                        /** @example urn:finance-app:problem:auth.token_missing */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 403
-                         * @constant
-                         */
-                        status?: 403;
-                        /** @example urn:finance-app:problem:http.forbidden */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 412
-                         * @constant
-                         */
-                        status?: 412;
-                        /** @example urn:finance-app:problem:http.precondition_failed */
-                        type?: string;
-                    };
-                };
-            };
-        };
-    };
-    api_fixed_expenses_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description The new FixedExpense resource */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FixedExpense.FixedExpenseInput"];
-            };
-        };
-        responses: {
-            /** @description FixedExpense resource created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FixedExpense"];
-                };
-            };
-            /** @description Invalid input */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 400
-                         * @constant
-                         */
-                        status?: 400;
-                        /** @example urn:finance-app:problem:http.bad_request */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
-            401: {
-                headers: {
-                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 401
-                         * @constant
-                         */
-                        status?: 401;
-                        /** @example urn:finance-app:problem:auth.token_missing */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 403
-                         * @constant
-                         */
-                        status?: 403;
-                        /** @example urn:finance-app:problem:http.forbidden */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description Another request stored the same new contractorName at the same moment (type contractor.name_not_unique). Nothing was stored; send the request again. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 409
-                         * @constant
-                         */
-                        status?: 409;
-                        /** @example urn:finance-app:problem:http.conflict */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Error"] & {
-                        /**
-                         * @example 412
-                         * @constant
-                         */
-                        status?: 412;
-                        /** @example urn:finance-app:problem:http.precondition_failed */
-                        type?: string;
-                    };
-                };
-            };
-            /** @description An error occurred */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ConstraintViolation"] & {
-                        /**
-                         * @example 422
-                         * @constant
-                         */
-                        status?: 422;
-                        /** @example urn:finance-app:problem:validation.failed */
-                        type?: string;
-                    };
-                };
-            };
-        };
-    };
     api_fixed_expenses_id_get: {
         parameters: {
             query?: never;
@@ -4598,7 +4404,7 @@ export interface operations {
         /** @description The updated FixedExpense resource */
         requestBody: {
             content: {
-                "application/merge-patch+json": components["schemas"]["FixedExpense.FixedExpenseInput.jsonMergePatch"];
+                "application/merge-patch+json": components["schemas"]["FixedExpense.FixedExpenseChangeInput.jsonMergePatch"];
             };
         };
         responses: {
@@ -4734,11 +4540,243 @@ export interface operations {
             };
         };
     };
-    api_fixed_expensesplan_post: {
+    api_households_householdIdfixed_expenses_get_collection: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description FixedExpense identifier */
+                householdId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FixedExpense collection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedExpense"][];
+                };
+            };
+            /** @description Not modified: If-None-Match names the entity tag (ETag) of the current representation, so the client's copy is still current. No content (RFC 9110, section 13.1.2). */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
+            401: {
+                headers: {
+                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 401
+                         * @constant
+                         */
+                        status?: 401;
+                        /** @example urn:finance-app:problem:auth.token_missing */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 403
+                         * @constant
+                         */
+                        status?: 403;
+                        /** @example urn:finance-app:problem:http.forbidden */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description The household does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 412
+                         * @constant
+                         */
+                        status?: 412;
+                        /** @example urn:finance-app:problem:http.precondition_failed */
+                        type?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_households_householdIdfixed_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description FixedExpense identifier */
+                householdId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The new FixedExpense resource */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedExpense.FixedExpenseInput"];
+            };
+        };
+        responses: {
+            /** @description FixedExpense resource created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedExpense"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 400
+                         * @constant
+                         */
+                        status?: 400;
+                        /** @example urn:finance-app:problem:http.bad_request */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
+            401: {
+                headers: {
+                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 401
+                         * @constant
+                         */
+                        status?: 401;
+                        /** @example urn:finance-app:problem:auth.token_missing */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 403
+                         * @constant
+                         */
+                        status?: 403;
+                        /** @example urn:finance-app:problem:http.forbidden */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description The household does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another request stored the same new contractorName at the same moment (type contractor.name_not_unique). Nothing was stored; send the request again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 409
+                         * @constant
+                         */
+                        status?: 409;
+                        /** @example urn:finance-app:problem:http.conflict */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 412
+                         * @constant
+                         */
+                        status?: 412;
+                        /** @example urn:finance-app:problem:http.precondition_failed */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description An error occurred */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ConstraintViolation"] & {
+                        /**
+                         * @example 422
+                         * @constant
+                         */
+                        status?: 422;
+                        /** @example urn:finance-app:problem:validation.failed */
+                        type?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_households_householdIdfixed_expensesplan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description FixedExpensePlan identifier */
+                householdId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -4804,6 +4842,13 @@ export interface operations {
                         type?: string;
                     };
                 };
+            };
+            /** @description The household does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The expenses cannot be planned (type fixed_expense.plan_*). Nothing was created. */
             409: {

@@ -33,44 +33,63 @@ final class FixedExpenseRepositoryTest extends KernelTestCase
         $this->closeEntityManager();
     }
 
-    public function testFindAllOrderedSortsByDayAscending(): void
+    public function testFindByHouseholdOrderedSortsByDayAscending(): void
     {
         $this->createFixedExpense(28, -100);
         $this->createFixedExpense(1, -200);
         $this->createFixedExpense(15, -300);
 
-        $result = $this->repository->findAllOrdered();
+        $result = $this->repository->findByHouseholdOrdered($this->household());
 
-        self::assertSame(1, $result[0]->getDay());
-        self::assertSame(15, $result[1]->getDay());
-        self::assertSame(28, $result[2]->getDay());
+        self::assertSame([1, 15, 28], array_map(static fn (FixedExpense $fe): int => $fe->getDay(), $result));
     }
 
-    public function testFindAllOrderedSortsBySameDayByIdDescending(): void
+    public function testFindByHouseholdOrderedSortsBySameDayByIdDescending(): void
     {
         $first = $this->createFixedExpense(10, -100);
         $second = $this->createFixedExpense(10, -200);
 
-        $result = $this->repository->findAllOrdered();
+        $result = $this->repository->findByHouseholdOrdered($this->household());
 
-        $sameDay = array_values(array_filter($result, static fn (FixedExpense $fe) => 10 === $fe->getDay()));
-
-        self::assertSame($second->getId(), $sameDay[0]->getId());
-        self::assertSame($first->getId(), $sameDay[1]->getId());
+        self::assertSame(
+            [$second->getId(), $first->getId()],
+            array_map(static fn (FixedExpense $fe): int => $fe->getId(), $result),
+        );
     }
 
-    public function testFindAllOrderedReturnsEmptyArrayWhenNoExpenses(): void
+    public function testFindByHouseholdOrderedReturnsOnlyTheExpensesOfTheHousehold(): void
     {
-        $result = $this->repository->findAllOrdered();
+        $own = $this->createFixedExpense(5, -100);
+        $other = $this->createFixedExpense(5, -200, household: $this->household(ownFunds: false));
+
+        self::assertSame(
+            [$own->getId()],
+            array_map(static fn (FixedExpense $fe): int => $fe->getId(), $this->repository->findByHouseholdOrdered(
+                $this->household(),
+            )),
+        );
+        self::assertSame(
+            [$other->getId()],
+            array_map(static fn (FixedExpense $fe): int => $fe->getId(), $this->repository->findByHouseholdOrdered(
+                $this->household(ownFunds: false),
+            )),
+        );
+    }
+
+    public function testFindByHouseholdOrderedReturnsEmptyArrayWhenTheHouseholdHasNoExpenses(): void
+    {
+        $this->createFixedExpense(5, -150);
+
+        $result = $this->repository->findByHouseholdOrdered($this->household(ownFunds: false));
 
         self::assertSame([], $result);
     }
 
-    public function testFindAllOrderedIncludesContractor(): void
+    public function testFindByHouseholdOrderedIncludesContractor(): void
     {
         $expense = $this->createFixedExpense(5, -150);
 
-        $result = $this->repository->findAllOrdered();
+        $result = $this->repository->findByHouseholdOrdered($this->household());
 
         self::assertSame($expense->getContractor()->getId(), $result[0]->getContractor()->getId());
     }

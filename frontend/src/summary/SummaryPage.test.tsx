@@ -13,8 +13,8 @@ const pln = (amount: string) => ({ amount, currency: 'PLN' })
 
 const account = (id: number, fields: Partial<SummaryAccount> = {}): SummaryAccount => ({
   id, bankName: `Bank${id}`, typeName: 'ROR', currencyCode: 'PLN', accountNumber: `Bank${id}-ROR`, hidden: false,
-  householdName: 'Nasze', isOwnFunds: true, isRetirement: false, saldo: pln('100.00'), missingRate: false,
-  isMain: id === 1, ...fields,
+  householdId: 1, householdName: 'Nasze', isOwnFunds: true, isRetirement: false, saldo: pln('100.00'),
+  missingRate: false, isMain: id === 1, ...fields,
 })
 
 const summary = (accounts: SummaryAccount[], fields: Partial<Summary> = {}): Summary => ({
@@ -170,7 +170,7 @@ describe('SummaryPage', () => {
     showPage()
     const row = (await screen.findByRole('cell', { name: 'Bank2' })).closest('tr')
 
-    await user.click(within(row!).getByRole('button', { name: i18n.t(button) }))
+    await user.click(within(row!).getByRole('button', { name: i18n.t(button, { household: 'Nasze' }) }))
 
     await waitFor(() => {
       expect(fetch.mock.calls.filter(([path]) => path === '/api/summary?showHidden=false').length).toBeGreaterThan(1)
@@ -195,7 +195,7 @@ describe('SummaryPage', () => {
     showPage()
     const row = (await screen.findByRole('cell', { name: 'Bank2' })).closest('tr')
 
-    await user.click(within(row!).getByRole('button', { name: i18n.t('home.set_main') }))
+    await user.click(within(row!).getByRole('button', { name: i18n.t('home.set_main', { household: 'Nasze' }) }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('account.main_changed_concurrently'))
 

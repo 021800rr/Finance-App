@@ -50,14 +50,15 @@
     "confirm_plan": "Plan expenses for next month?",
     "day": "Day",
     "edit_title": "Edit fixed expense",
+    "household_title": "Fixed expenses: {{household}}",
     "list_title": "Fixed expenses list",
     "none_found": "No fixed expenses found",
+    "other_households": "Other households",
     "plan_button": "Plan expenses",
     "plan_currency_mismatch": "Fixed expenses are in {{expenseCurrency}}, but the main account \"{{account}}\" is in {{accountCurrency}}. Mark a {{expenseCurrency}} account as main first.",
     "plan_duplicate": "Suspected duplicate: an operation for \"{{contractor}}\" with amount {{amount}} on {{date}} already exists. Check the account before planning again.",
     "plan_main_hidden": "The main account \"{{account}}\" is hidden, so no new operations can be added to it. Show the account again or mark another account as main first.",
-    "plan_main_not_own": "Fixed expenses can only be planned on our own accounts, but the main account \"{{account}}\" belongs to \"{{household}}\". Mark one of our accounts as main first.",
-    "plan_no_main_account": "No account is marked as the main account. Mark one account as main first."
+    "plan_no_main_account": "No account is marked as the main account of this household. Mark one of its accounts as main first."
   },
   "form": {
     "account": "Account",
@@ -70,6 +71,7 @@
     "day": "Day",
     "description": "Description",
     "fill_required_fields": "Please fill in the required fields, highlighted in red.",
+    "household": "Household",
     "save": "Save"
   },
   "gold_asset": {
@@ -99,10 +101,10 @@
     "hide": "Hide",
     "hide_hidden": "Hide hidden",
     "history": "History",
-    "main_account": "Main account",
+    "main_account": "Main account of the household “{{household}}”",
     "missing_rate": "No exchange rate for this account.",
     "rate": "Rate",
-    "set_main": "Set as main account",
+    "set_main": "Set as main account of the household “{{household}}”",
     "show": "Show",
     "show_hidden": "Show hidden",
     "Nasze": "Our",
@@ -204,6 +206,7 @@
     "choose_date": "Choose a date in the calendar",
     "date_format": "YYYY-MM-DD",
     "fixed_expenses_load_failed": "Could not load the fixed expenses.",
+    "households_load_failed": "The households could not be loaded.",
     "fixed_expense_load_failed": "Could not load the fixed expense.",
     "save_fixed_expense_failed": "Could not save the fixed expense.",
     "delete_fixed_expense_failed": "Could not delete the fixed expense.",

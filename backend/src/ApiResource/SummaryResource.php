@@ -30,7 +30,8 @@ use App\State\SummaryProvider;
             .'Pass ?showHidden=true to include them. An account row in another currency carries "rate": the '
             .'bank\'s latest stored rate to PLN; a PLN account and one whose bank has no rate stored (see '
             .'"missingRate") have none. '
-            .'"isMain" marks the main account (the ★ in the web app); at most one account has it. '
+            .'"isMain" marks the main account of a household (the ★ in the web app); each household has at most one, '
+            .'and "householdId" says whose it is. '
             .'"byType", "retirementBalance" and "retirementBalanceWithGold" cover only own-funds accounts; '
             .'"byHousehold" splits the totals of all accounts (and our gold) by household.',
             provider: SummaryProvider::class,

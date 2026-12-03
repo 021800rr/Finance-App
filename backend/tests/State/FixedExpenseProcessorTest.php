@@ -8,8 +8,10 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\ApiResource\FixedExpenseResource;
+use App\ApiResource\Input\FixedExpenseChangeInput;
 use App\ApiResource\Input\FixedExpenseInput;
 use App\Entity\FixedExpense;
+use App\Entity\Household;
 use App\Repository\ContractorRepository;
 use App\State\FixedExpenseProcessor;
 use App\Tests\DatabaseTestTrait;
@@ -55,7 +57,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $input = $this->buildInput(contractorId: $contractor->getId(), day: 10, amount: '-200.00');
 
-        $result = $this->processor->process($input, new Post());
+        $result = $this->processor->process($input, new Post(), $this->inHousehold());
 
         self::assertInstanceOf(FixedExpenseResource::class, $result);
         self::assertGreaterThan(0, $result->id);
@@ -71,7 +73,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $input = $this->buildInput(contractorName: $newName, day: 5, amount: '-30.00');
 
-        $result = $this->processor->process($input, new Post());
+        $result = $this->processor->process($input, new Post(), $this->inHousehold());
 
         self::assertInstanceOf(FixedExpenseResource::class, $result);
         self::assertSame($newName, $result->contractorName);
@@ -84,7 +86,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $input = $this->buildInput(contractorName: $contractor->getName(), day: 5, amount: '-30.00');
 
-        $result = $this->processor->process($input, new Post());
+        $result = $this->processor->process($input, new Post(), $this->inHousehold());
 
         self::assertInstanceOf(FixedExpenseResource::class, $result);
         self::assertSame($contractor->getId(), $result->contractorId);
@@ -96,7 +98,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsNotFoundWhenContractorIdDoesNotExist(): void
@@ -105,7 +107,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(NotFoundHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsUnprocessableWhenDayMissing(): void
@@ -115,7 +117,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsUnprocessableWhenDayOutOfRange(): void
@@ -125,7 +127,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsUnprocessableWhenAmountMissing(): void
@@ -135,7 +137,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsUnprocessableWhenAmountNotDecimal(): void
@@ -145,7 +147,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsUnprocessableWhenAmountPositive(): void
@@ -155,7 +157,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessThrowsUnprocessableWhenAmountZero(): void
@@ -165,7 +167,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
 
         $this->expectException(UnprocessableEntityHttpException::class);
 
-        $this->processor->process($input, new Post());
+        $this->processor->process($input, new Post(), $this->inHousehold());
     }
 
     public function testProcessUpdatesExistingFixedExpenseOnPatch(): void
@@ -174,6 +176,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
         $created = $this->processor->process(
             $this->buildInput(contractorId: $contractor->getId(), day: 5, amount: '-30.00'),
             new Post(),
+            $this->inHousehold(),
         );
         self::assertInstanceOf(FixedExpenseResource::class, $created);
 
@@ -199,11 +202,11 @@ final class FixedExpenseProcessorTest extends KernelTestCase
     public function testWriteFailureRollsBackTheContractorAndExpense(bool $patch, bool $afterExpense): void
     {
         $input = $this->buildInput();
-        $uriVariables = [];
+        $uriVariables = $this->inHousehold();
         if ($patch) {
             $contractor = $this->createContractor('Original expense contractor '.uniqid());
             $input->contractorId = $contractor->getId();
-            $created = $this->processor->process($input, new Post());
+            $created = $this->processor->process($input, new Post(), $this->inHousehold());
             self::assertInstanceOf(FixedExpenseResource::class, $created);
             // As the provider gives it to a PATCH: the values of the record, with its id.
             $input->id = $created->id;
@@ -279,6 +282,68 @@ final class FixedExpenseProcessorTest extends KernelTestCase
         yield 'update, failure after expense update' => [true, true];
     }
 
+    public function testProcessCreatesTheFixedExpenseInTheHouseholdOfTheAddress(): void
+    {
+        $household = $this->household(ownFunds: false);
+
+        $result = $this->processor->process(
+            $this->buildInput(contractorName: 'Household '.uniqid()),
+            new Post(),
+            $this->inHousehold($household),
+        );
+
+        self::assertInstanceOf(FixedExpenseResource::class, $result);
+        self::assertSame($household->getId(), $result->householdId);
+        $this->em()->clear();
+        self::assertSame(
+            $household->getId(),
+            $this->em()->find(FixedExpense::class, $result->id)?->getHousehold()->getId(),
+        );
+    }
+
+    public function testProcessRefusesToCreateWithoutAHouseholdThatExists(): void
+    {
+        $this->expectException(UnprocessableEntityHttpException::class);
+        $this->expectExceptionMessage('Household not found.');
+
+        $this->processor->process(
+            $this->buildInput(contractorName: 'Household '.uniqid()),
+            new Post(),
+            ['householdId' => 999999999],
+        );
+    }
+
+    public function testProcessMovesTheFixedExpenseToTheHouseholdTheChangeSends(): void
+    {
+        $fixedExpense = $this->createFixedExpense();
+        $target = $this->household(ownFunds: false);
+        $change = FixedExpenseChangeInput::fromEntity($fixedExpense);
+        $change->householdId = $target->getId();
+
+        $result = $this->processor->process($change, new Patch(), ['id' => $fixedExpense->getId()]);
+
+        self::assertInstanceOf(FixedExpenseResource::class, $result);
+        self::assertSame($target->getId(), $result->householdId);
+        $this->em()->clear();
+        self::assertSame(
+            $target->getId(),
+            $this->em()->find(FixedExpense::class, $fixedExpense->getId())?->getHousehold()->getId(),
+        );
+    }
+
+    public function testProcessKeepsTheHouseholdWhenTheChangeNamesTheCurrentOne(): void
+    {
+        $fixedExpense = $this->createFixedExpense();
+        $change = FixedExpenseChangeInput::fromEntity($fixedExpense);
+        $change->day = 21;
+
+        $result = $this->processor->process($change, new Patch(), ['id' => $fixedExpense->getId()]);
+
+        self::assertInstanceOf(FixedExpenseResource::class, $result);
+        self::assertSame($this->household()->getId(), $result->householdId);
+        self::assertSame(21, $result->day);
+    }
+
     public function testProcessThrowsNotFoundOnPatchWhenFixedExpenseMissing(): void
     {
         $contractor = $this->createContractor('Contractor');
@@ -295,6 +360,7 @@ final class FixedExpenseProcessorTest extends KernelTestCase
         $created = $this->processor->process(
             $this->buildInput(contractorId: $contractor->getId(), day: 5, amount: '-30.00'),
             new Post(),
+            $this->inHousehold(),
         );
         self::assertInstanceOf(FixedExpenseResource::class, $created);
 
@@ -316,6 +382,14 @@ final class FixedExpenseProcessorTest extends KernelTestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->processor->process(new \stdClass(), new Post());
+    }
+
+    /**
+     * @return array{householdId: int} the address variables of the fixed expenses of a household (default: ours)
+     */
+    private function inHousehold(?Household $household = null): array
+    {
+        return ['householdId' => ($household ?? $this->household())->getId()];
     }
 
     private function buildInput(

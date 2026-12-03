@@ -50,14 +50,15 @@
     "confirm_plan": "Zaplanować wydatki na kolejny miesiąc?",
     "day": "Dzień",
     "edit_title": "Edycja opłaty stałej",
+    "household_title": "Opłaty stałe: {{household}}",
     "list_title": "Lista opłat stałych",
     "none_found": "Brak opłat stałych",
+    "other_households": "Pozostałe gospodarstwa",
     "plan_button": "Zaplanuj wydatki",
     "plan_currency_mismatch": "Opłaty stałe są w {{expenseCurrency}}, a konto główne \"{{account}}\" jest w {{accountCurrency}}. Najpierw oznacz jako główne konto w {{expenseCurrency}}.",
     "plan_duplicate": "Podejrzenie duplikatu: operacja dla \"{{contractor}}\" na kwotę {{amount}} w dniu {{date}} już istnieje. Sprawdź konto przed ponownym planowaniem.",
     "plan_main_hidden": "Konto główne \"{{account}}\" jest ukryte, więc nie można dodawać do niego nowych operacji. Najpierw pokaż to konto albo oznacz jako główne inne konto.",
-    "plan_main_not_own": "Opłaty stałe można planować tylko na naszych kontach, a konto główne \"{{account}}\" należy do: {{household}}. Najpierw oznacz jako główne jedno z naszych kont.",
-    "plan_no_main_account": "Żadne konto nie jest oznaczone jako główne. Najpierw oznacz jedno konto jako główne."
+    "plan_no_main_account": "Żadne konto tego gospodarstwa nie jest oznaczone jako główne. Najpierw oznacz jedno z jego kont jako główne."
   },
   "form": {
     "account": "Konto",
@@ -70,6 +71,7 @@
     "day": "Dzień",
     "description": "Opis",
     "fill_required_fields": "Uzupełnij wymagane pola. Zaznaczone na czerwono.",
+    "household": "Gospodarstwo",
     "save": "Zapisz"
   },
   "gold_asset": {
@@ -99,10 +101,10 @@
     "hide": "Ukryj",
     "hide_hidden": "Ukryj ukryte",
     "history": "Historia",
-    "main_account": "Konto główne",
+    "main_account": "Konto główne gospodarstwa „{{household}}”",
     "missing_rate": "Brak kursu wymiany dla tego konta.",
     "rate": "Kurs",
-    "set_main": "Ustaw jako konto główne",
+    "set_main": "Ustaw jako konto główne gospodarstwa „{{household}}”",
     "show": "Pokaż",
     "show_hidden": "Pokaż ukryte",
     "Nasze": "Nasze",
@@ -204,6 +206,7 @@
     "choose_date": "Wybierz datę z kalendarza",
     "date_format": "RRRR-MM-DD",
     "fixed_expenses_load_failed": "Nie udało się wczytać opłat stałych.",
+    "households_load_failed": "Nie udało się wczytać gospodarstw.",
     "fixed_expense_load_failed": "Nie udało się wczytać opłaty stałej.",
     "save_fixed_expense_failed": "Nie udało się zapisać opłaty stałej.",
     "delete_fixed_expense_failed": "Nie udało się usunąć opłaty stałej.",

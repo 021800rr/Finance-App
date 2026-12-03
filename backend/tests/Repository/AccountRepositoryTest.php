@@ -8,6 +8,7 @@ use App\Entity\Account;
 use App\Repository\AccountRepository;
 use App\Tests\DatabaseTestTrait;
 use App\Tests\TestDataTrait;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AccountRepositoryTest extends KernelTestCase
@@ -95,5 +96,63 @@ final class AccountRepositoryTest extends KernelTestCase
         $result = $this->accountRepository->findByIdOrNull('999999999');
 
         self::assertNull($result);
+    }
+
+    public function testFindMainReturnsTheMainAccountOfTheHouseholdOnly(): void
+    {
+        $ours = $this->createAccount(main: true);
+
+        self::assertSame($ours->getId(), $this->accountRepository->findMain($this->household())?->getId());
+        self::assertNull($this->accountRepository->findMain($this->household(ownFunds: false)));
+    }
+
+    public function testSetAsMainAccountReplacesThePreviousMainAccountOfTheSameHousehold(): void
+    {
+        $previous = $this->createAccount(main: true);
+        $next = $this->createAccount();
+
+        $this->accountRepository->setAsMainAccount($next);
+
+        $this->em()->clear();
+        self::assertFalse($this->em()->find(Account::class, $previous->getId())?->isMain());
+        self::assertTrue($this->em()->find(Account::class, $next->getId())?->isMain());
+    }
+
+    public function testSetAsMainAccountKeepsTheMainAccountOfAnotherHousehold(): void
+    {
+        $ours = $this->createAccount(main: true);
+        $theirs = $this->createAccount(household: $this->household(ownFunds: false));
+
+        $this->accountRepository->setAsMainAccount($theirs);
+
+        $this->em()->clear();
+        self::assertTrue($this->em()->find(Account::class, $ours->getId())?->isMain());
+        self::assertTrue($this->em()->find(Account::class, $theirs->getId())?->isMain());
+    }
+
+    public function testTheDatabaseRefusesASecondMainAccountInTheSameHousehold(): void
+    {
+        $this->createAccount(main: true);
+        $second = $this->createAccount();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->em()->getConnection()->executeStatement(
+            'UPDATE account SET is_main = true WHERE id = ?',
+            [$second->getId()],
+        );
+    }
+
+    public function testTheDatabaseAcceptsOneMainAccountInEachHousehold(): void
+    {
+        $this->createAccount(main: true);
+        $theirs = $this->createAccount(household: $this->household(ownFunds: false));
+
+        $updated = $this->em()->getConnection()->executeStatement(
+            'UPDATE account SET is_main = true WHERE id = ?',
+            [$theirs->getId()],
+        );
+
+        self::assertSame(1, $updated);
     }
 }

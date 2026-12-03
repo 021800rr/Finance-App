@@ -44,6 +44,8 @@ final readonly class SummaryAccount
             example: false,
         )]
         public bool $hidden,
+        #[ApiProperty(description: 'Id of the household the account belongs to.', required: true, example: 1)]
+        public int $householdId,
         #[ApiProperty(description: 'Household name.', required: true, example: 'Dom')]
         public string $householdName,
         #[ApiProperty(
@@ -74,7 +76,8 @@ final readonly class SummaryAccount
         )]
         public bool $missingRate,
         #[ApiProperty(
-            description: 'Whether this is the main account (the ★ in the web app); at most one account is.',
+            description: 'Whether this is the main account of its household (the ★ in the web app); each household '
+            .'has at most one, so several accounts of the list can be main.',
             required: true,
             example: false,
         )]
@@ -96,7 +99,7 @@ final readonly class SummaryAccount
     /**
      * @param PublicAccountRow $row
      */
-    public static function fromRow(array $row, bool $isMain, ?Money $rate): self
+    public static function fromRow(array $row, ?Money $rate): self
     {
         return new self(
             id: $row['id'],
@@ -105,12 +108,13 @@ final readonly class SummaryAccount
             currencyCode: $row['currency'],
             accountNumber: $row['account_number'],
             hidden: $row['hidden'],
+            householdId: $row['household_id'],
             householdName: $row['household'],
             isOwnFunds: $row['is_own_funds'],
             isRetirement: $row['is_retirement'],
             saldo: $row['saldo']->toArray(),
             missingRate: $row['missing_rate'],
-            isMain: $isMain,
+            isMain: $row['is_main'],
             rate: $rate?->toArray(),
         );
     }

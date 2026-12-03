@@ -14,6 +14,7 @@ use App\Entity\FixedExpense;
 use App\Entity\GoldAsset;
 use App\Entity\GoldForm;
 use App\Entity\GoldPrice;
+use App\Entity\Household;
 use App\Service\TransactionService;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
@@ -302,9 +303,10 @@ class OperationFixtures extends Fixture implements DependentFixtureInterface
         $this->goldPrice($manager, $goldAsset, '2026-08-01', 830000, $pln);
         $this->goldPrice($manager, $goldAsset, '2026-09-15', 850000, $pln);
 
-        /* FIXED EXPENSES (amounts always negative, minor units) */
-        $this->fixedExpense($manager, $landlord, 10, -320000, $pln, 'Czynsz');
-        $this->fixedExpense($manager, $netflix, 5, -5500, $pln, 'Netflix');
+        /* FIXED EXPENSES (amounts always negative, minor units), all paid from our own money */
+        $nasze = $this->getReference(AppFixtures::REF_HOUSEHOLD_NASZE, Household::class);
+        $this->fixedExpense($manager, $landlord, 10, -320000, $pln, $nasze, 'Czynsz');
+        $this->fixedExpense($manager, $netflix, 5, -5500, $pln, $nasze, 'Netflix');
 
         $manager->flush();
     }
@@ -365,9 +367,10 @@ class OperationFixtures extends Fixture implements DependentFixtureInterface
         int $day,
         int $amount,
         Currency $currency,
+        Household $household,
         string $description,
     ): void {
-        $fixedExpense = new FixedExpense($contractor, $day, $amount, $currency);
+        $fixedExpense = new FixedExpense($contractor, $day, $amount, $currency, $household);
         $fixedExpense->setDescription($description);
         $manager->persist($fixedExpense);
     }

@@ -6,6 +6,7 @@ namespace App\Tests\Service;
 
 use App\Entity\Account;
 use App\Entity\AccountOperation;
+use App\Entity\Household;
 use App\Repository\AccountOperationRepository;
 use App\Repository\AccountRepository;
 use App\Repository\FixedExpenseRepository;
@@ -43,7 +44,7 @@ final class FixedExpensePlannerServiceTest extends KernelTestCase
         $this->createFixedExpense(day: 10, amount: -15000, description: 'Rent');
         $this->createFixedExpense(day: 20, amount: -5000, description: 'Internet');
 
-        $result = $this->planner->planNextMonth();
+        $result = $this->planner->planNextMonth($this->household());
 
         self::assertSame($this->mainAccount->getId(), $result->accountId);
         self::assertSame(2, $result->createdCount);
@@ -57,7 +58,7 @@ final class FixedExpensePlannerServiceTest extends KernelTestCase
     {
         $fixedExpense = $this->createFixedExpense(day: 15, amount: -15050, description: 'Rent');
 
-        $this->planner->planNextMonth();
+        $this->planner->planNextMonth($this->household());
 
         $targetMonth = new \DateTimeImmutable('first day of this month')->modify('+1 month');
         $expectedDate = $this->buildExpectedDate((int) $targetMonth->format('Y'), (int) $targetMonth->format('m'), 15);
@@ -79,9 +80,11 @@ final class FixedExpensePlannerServiceTest extends KernelTestCase
         $this->em()->flush();
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('No account is marked as the main account. Mark one account as main first.');
+        $this->expectExceptionMessage(
+            'No account is marked as the main account of this household. Mark one of its accounts as main first.',
+        );
 
-        $this->planner->planNextMonth();
+        $this->planner->planNextMonth($this->household());
     }
 
     public function testPlanNextMonthThrowsAndCreatesNothingWhenDuplicateExists(): void
@@ -121,12 +124,41 @@ final class FixedExpensePlannerServiceTest extends KernelTestCase
         $this->assertPlanningIsRefusedWith('/is in CHF/');
     }
 
-    public function testPlanNextMonthRefusesAMainAccountOfAnotherHousehold(): void
+    public function testPlanNextMonthPlansOnlyTheExpensesOfTheHouseholdOnItsMainAccount(): void
     {
-        $this->createFixedExpense(day: 10, amount: -15000, description: 'Rent');
-        $this->createAccount(household: $this->household(false), main: true);
+        $this->createFixedExpense(day: 10, amount: -15000, description: 'Ours');
+        $otherHousehold = $this->household(ownFunds: false);
+        $otherMain = $this->createAccount(household: $otherHousehold, main: true);
+        $otherExpense = $this->createFixedExpense(day: 12, amount: -7000, household: $otherHousehold);
 
-        $this->assertPlanningIsRefusedWith('/only be planned on our own accounts/');
+        $result = $this->planner->planNextMonth($otherHousehold);
+
+        self::assertSame($otherMain->getId(), $result->accountId);
+        self::assertSame(1, $result->createdCount);
+        $operations = $this->em()->getRepository(AccountOperation::class)->findAll();
+        self::assertCount(1, $operations);
+        self::assertSame($otherMain->getId(), $operations[0]->getAccount()->getId());
+        self::assertSame($otherExpense->getContractor()->getId(), $operations[0]->getContractor()->getId());
+    }
+
+    public function testPlanNextMonthLeavesTheMainAccountOfTheOtherHouseholdAlone(): void
+    {
+        $otherHousehold = $this->household(ownFunds: false);
+        $this->createAccount(household: $otherHousehold, main: true);
+        $this->createFixedExpense(day: 10, amount: -15000, description: 'Ours');
+
+        $result = $this->planner->planNextMonth($this->household());
+
+        self::assertSame($this->mainAccount->getId(), $result->accountId);
+        self::assertSame(1, $result->createdCount);
+    }
+
+    public function testPlanNextMonthRefusesAHouseholdWithoutAMainAccountWhenAnotherHouseholdHasOne(): void
+    {
+        $otherHousehold = $this->household(ownFunds: false);
+        $this->createFixedExpense(day: 10, amount: -15000, household: $otherHousehold);
+
+        $this->assertPlanningIsRefusedWith('/main account of this household/', $otherHousehold);
     }
 
     private function buildPlanner(): FixedExpensePlannerService
@@ -163,12 +195,12 @@ final class FixedExpensePlannerServiceTest extends KernelTestCase
         return $date;
     }
 
-    private function assertPlanningIsRefusedWith(string $messagePattern): void
+    private function assertPlanningIsRefusedWith(string $messagePattern, ?Household $household = null): void
     {
         $operationsBefore = $this->em()->getRepository(AccountOperation::class)->count([]);
 
         try {
-            $this->planner->planNextMonth();
+            $this->planner->planNextMonth($household ?? $this->household());
             self::fail('Planning should have been refused.');
         } catch (\RuntimeException $exception) {
             self::assertMatchesRegularExpression($messagePattern, $exception->getMessage());

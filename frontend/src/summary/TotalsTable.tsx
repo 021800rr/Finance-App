@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useHouseholdName } from '../household/householdName'
 import { formatAmount, type Money } from '../money'
 import { BODY, CELL, HEAD, TABLE } from '../ui/tableStyle'
 import type { Summary } from './summaryApi'
@@ -18,6 +19,7 @@ function Amount({ money }: { money: Money | undefined }) {
 
 export function TotalsTable({ summary }: { summary: Summary }) {
   const { t } = useTranslation()
+  const householdName = useHouseholdName()
   const rows = [
     { label: 'home.category_ror', money: summary.byType[ROR]?.pln, muted: false },
     { label: 'home.category_wakacje', money: summary.byType[WAKACJE]?.pln, muted: false },
@@ -49,8 +51,7 @@ export function TotalsTable({ summary }: { summary: Summary }) {
           ))}
           {Object.entries(summary.byHousehold).map(([name, money]) => (
             <tr key={name} className={name === summary.ownFundsHouseholdName ? 'bg-slate-100 dark:bg-slate-800' : ''}>
-              {/* As in the web app: home.<name> when the household has a translation, its name otherwise. */}
-              <td className={CELL}>{t(`home.${name}`, { defaultValue: name })}</td>
+              <td className={CELL}>{householdName(name)}</td>
               <td className={`${CELL} text-right font-semibold tabular-nums`}><Amount money={money} /></td>
             </tr>
           ))}

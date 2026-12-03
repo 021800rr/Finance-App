@@ -12,6 +12,8 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
+use ApiPlatform\OpenApi\Model\Response as OpenApiResponse;
+use App\ApiResource\Input\FixedExpenseChangeInput;
 use App\ApiResource\Input\FixedExpenseInput;
 use App\Entity\FixedExpense;
 use App\State\FixedExpenseProcessor;
@@ -20,15 +22,26 @@ use App\State\FixedExpenseProvider;
 /**
  * A fixed expense as the API returns it: every field is always there, the description only when there is one, and
  * the OpenAPI document says so (a generated client gets types without needless nulls). What a client sends is
- * FixedExpenseInput (input: on POST and PATCH), where any field may be missing until the validation says why.
+ * FixedExpenseInput to create one (input: on POST) and FixedExpenseChangeInput, the same with the household, to change
+ * one (input: on PATCH); there any field may be missing until the validation says why.
+ *
+ * The list and the creation work on the fixed expenses of one household, so their address names it; one fixed
+ * expense has its own address, which stays the same when it moves to another household.
  */
 #[ApiResource(
     shortName: 'FixedExpense',
-    description: 'A recurring monthly expense (always a negative amount, in PLN). Mirrors the "Fixed expenses" form.',
+    description: 'A recurring monthly expense of a household (always a negative amount, in PLN). Mirrors the '
+    .'"Fixed expenses" form.',
     operations: [
         new GetCollection(
-            openapi: new OpenApiOperation(security: [['JWT' => []]]),
-            description: 'Lists all fixed expenses, ordered by day then by id descending (same order as the web list).',
+            uriTemplate: '/households/{householdId}/fixed_expenses',
+            uriVariables: ['householdId'],
+            openapi: new OpenApiOperation(
+                responses: ['404' => new OpenApiResponse(description: 'The household does not exist.')],
+                security: [['JWT' => []]],
+            ),
+            description: 'Lists the fixed expenses of one household, ordered by day then by id descending (same order '
+            .'as the web list). Responds with 404 when the household does not exist.',
             provider: FixedExpenseProvider::class,
         ),
         new Get(
@@ -37,19 +50,27 @@ use App\State\FixedExpenseProvider;
             provider: FixedExpenseProvider::class,
         ),
         new Post(
-            openapi: new OpenApiOperation(security: [['JWT' => []]]),
-            description: 'Creates a new fixed expense. Give contractorId, contractorName or both (of the same '
-            .'contractor); a contractorName that matches no contractor creates one. '
-            .'Amount must be negative and is always in PLN.',
+            uriTemplate: '/households/{householdId}/fixed_expenses',
+            uriVariables: ['householdId'],
+            openapi: new OpenApiOperation(
+                responses: ['404' => new OpenApiResponse(description: 'The household does not exist.')],
+                security: [['JWT' => []]],
+            ),
+            description: 'Creates a new fixed expense of the household. Give contractorId, contractorName or both (of '
+            .'the same contractor); a contractorName that matches no contractor creates one. '
+            .'Amount must be negative and is always in PLN. Responds with 404 when the household does not exist.',
             input: FixedExpenseInput::class,
+            // The provider answers 404 for a household that does not exist, before the body is validated.
+            provider: FixedExpenseProvider::class,
             processor: FixedExpenseProcessor::class,
         ),
         new Patch(
             openapi: new OpenApiOperation(security: [['JWT' => []]]),
             description: 'Updates an existing fixed expense. Send the contractor as in POST, but only when it '
             .'changes: a contractorId or a contractorName that differs from the current contractor assigns the '
-            .'fixed expense to that contractor (created when the name is new).',
-            input: FixedExpenseInput::class,
+            .'fixed expense to that contractor (created when the name is new). A householdId of another household '
+            .'moves the fixed expense there; its address stays the same.',
+            input: FixedExpenseChangeInput::class,
             provider: FixedExpenseProvider::class,
             processor: FixedExpenseProcessor::class,
         ),
@@ -69,6 +90,8 @@ final readonly class FixedExpenseResource
     public function __construct(
         #[ApiProperty(description: 'Fixed expense id.', required: true, example: 1)]
         public int $id,
+        #[ApiProperty(description: 'Id of the household the fixed expense belongs to.', required: true, example: 1)]
+        public int $householdId,
         #[ApiProperty(description: 'Id of the contractor.', required: true, example: 10)]
         public int $contractorId,
         #[ApiProperty(description: 'Name of the contractor.', required: true, example: 'Example contractor')]
@@ -97,6 +120,7 @@ final readonly class FixedExpenseResource
     {
         return new self(
             id: $fixedExpense->getId(),
+            householdId: $fixedExpense->getHousehold()->getId(),
             contractorId: $fixedExpense->getContractor()->getId(),
             contractorName: $fixedExpense->getContractor()->getName(),
             day: $fixedExpense->getDay(),

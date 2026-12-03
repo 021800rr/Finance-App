@@ -1,7 +1,10 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
+import { type Household, useHouseholds } from '../household/householdApi'
+import { useHouseholdName } from '../household/householdName'
 import { errorMessage } from '../messages'
+import { NotFoundPage } from '../pages/NotFoundPage'
 import { Card } from '../ui/Card'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { Alert } from '../ui/Feedback'
@@ -12,14 +15,42 @@ import { FixedExpensesTable } from './FixedExpensesTable'
 
 const EMPTY: FixedExpenseFormValues = { day: '', contractor: null, amount: '', description: '' }
 
-// /fixed-expense, as in the web app: the form of a new fixed expense with "Zaplanuj wydatki" beside its title, and
-// the list of all fixed expenses under it.
+// /household/:id/fixed-expense: the fixed expenses of one household, as the history of one account. Its name heads
+// the page, with "Zaplanuj wydatki" beside it and links to the fixed expenses of the other households under it; then
+// the form of a new fixed expense of this household and the list of its fixed expenses.
 export function FixedExpensesPage() {
   const { t } = useTranslation()
+  const { id = '' } = useParams()
+  const households = useHouseholds()
+
+  return (
+    <QueryResult query={households} failure={t('app.households_load_failed')}>
+      {(all) => {
+        const household = all.find((candidate) => String(candidate.id) === id)
+
+        // A new key for another household: its page starts afresh, without the form or the refusal of the last one.
+        return household
+          ? (
+            <HouseholdFixedExpenses
+              key={household.id}
+              household={household}
+              others={all.filter((other) => other !== household)}
+            />
+          )
+          : <NotFoundPage />
+      }}
+    </QueryResult>
+  )
+}
+
+function HouseholdFixedExpenses({ household, others }: { household: Household; others: Household[] }) {
+  const { t } = useTranslation()
+  const householdName = useHouseholdName()
   const navigate = useNavigate()
-  const fixedExpenses = useFixedExpenses()
-  const create = useCreateFixedExpense()
-  const plan = usePlanFixedExpenses()
+  const householdId = String(household.id)
+  const fixedExpenses = useFixedExpenses(householdId)
+  const create = useCreateFixedExpense(householdId)
+  const plan = usePlanFixedExpenses(householdId)
   // A new key gives a new, empty form after every fixed expense added.
   const [formKey, setFormKey] = React.useState(0)
   const [confirmingPlan, setConfirmingPlan] = React.useState(false)
@@ -32,11 +63,26 @@ export function FixedExpensesPage() {
   return (
     <div className="space-y-6">
       <Card
-        title={t('fixed_expense.add_title')}
+        title={t('fixed_expense.household_title', { household: householdName(household.name) })}
         aside={<PlanButton planning={plan.isPending} onClick={() => setConfirmingPlan(true)} />}
       >
-        {/* Why the API refused to plan, e.g. the operations of that month are already there. */}
+        {others.length > 0 && (
+          <nav aria-label={t('fixed_expense.other_households')} className="flex flex-wrap gap-4 text-sm">
+            {others.map((other) => (
+              <Link
+                key={other.id}
+                to={`/household/${other.id}/fixed-expense`}
+                className="text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                {householdName(other.name)}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {/* Why the API refused to plan, e.g. the household has no main account. */}
         {plan.isError && <Alert tone="warning">{errorMessage(plan.error, t('app.plan_failed'))}</Alert>}
+      </Card>
+      <Card title={t('fixed_expense.add_title')} heading="h2">
         <FixedExpenseForm
           key={formKey}
           initial={EMPTY}

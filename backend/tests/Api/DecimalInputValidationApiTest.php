@@ -154,7 +154,7 @@ final class DecimalInputValidationApiTest extends WebTestCase
     {
         return [
             ['/api/account_operations', 'amount', '-999999.99', '999999.99', '-1000000.00', '1000000.00'],
-            ['/api/fixed_expenses', 'amount', '-999999.99', '-0.01', '-1000000.00', '0.00'],
+            ['/api/households/{householdId}/fixed_expenses', 'amount', '-999999.99', '-0.01', '-1000000.00', '0.00'],
             ['/api/gold_prices', 'pricePln', '0.01', '999999.99', '0.00', '1000000.00'],
             ['/api/currency_exchange_rates', 'rateToPln', '0.0001', '99.9999', '0.0000', '100.0000'],
             ['/api/gold_assets', 'ounces', '0.0001', '999.9999', '0.0000', '1000.0000'],
@@ -190,7 +190,7 @@ final class DecimalInputValidationApiTest extends WebTestCase
                 'operationDate' => '2026-01-15',
                 'amount' => '10.00',
             ],
-            '/api/fixed_expenses' => [
+            '/api/households/{householdId}/fixed_expenses' => [
                 'contractorName' => 'Decimal validation '.uniqid(),
                 'day' => 10,
                 'amount' => '-10.00',
@@ -237,7 +237,7 @@ final class DecimalInputValidationApiTest extends WebTestCase
      */
     private function post(string $uri, array $payload): void
     {
-        $this->client->request('POST', $uri, server: [
+        $this->client->request('POST', $this->withOwnHousehold($uri), server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$this->jwt(),
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',

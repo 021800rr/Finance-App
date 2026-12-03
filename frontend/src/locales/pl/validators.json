@@ -55,7 +55,8 @@
     "amount_not_blank": "Podaj kwotę.",
     "amount_out_of_range": "Kwota musi być ujemna, z zakresu od -999 999,99 do -0,01.",
     "day_out_of_range": "Dzień musi być z zakresu 1-28.",
-    "day_required": "Podaj dzień miesiąca."
+    "day_required": "Podaj dzień miesiąca.",
+    "household_required": "Wybierz gospodarstwo."
   },
   "gold_asset": {
     "not_found": "To złoto nie istnieje.",

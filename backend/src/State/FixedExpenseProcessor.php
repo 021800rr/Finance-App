@@ -9,12 +9,15 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\State\ProcessorInterface;
 use App\ApiResource\FixedExpenseResource;
+use App\ApiResource\Input\FixedExpenseChangeInput;
 use App\ApiResource\Input\FixedExpenseInput;
 use App\Constant\Currencies;
 use App\Entity\Currency;
 use App\Entity\FixedExpense;
+use App\Entity\Household;
 use App\Repository\CurrencyRepository;
 use App\Repository\FixedExpenseRepository;
+use App\Repository\HouseholdRepository;
 use App\Service\ContractorResolver;
 use App\Util\OptionalText;
 use App\ValueObject\Money;
@@ -34,6 +37,7 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
         private FixedExpenseRepository $fixedExpenseRepository,
         private ContractorResolver $contractorResolver,
         private CurrencyRepository $currencyRepository,
+        private HouseholdRepository $householdRepository,
         private EntityManagerInterface $entityManager,
     ) {
     }
@@ -60,6 +64,12 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
 
         $existingFixedExpense = $operation instanceof Patch ? $this->loadExisting($uriVariables) : null;
 
+        // A new fixed expense goes to the household in the address; a change moves it to the household it sends.
+        $household = match (true) {
+            null === $existingFixedExpense => $this->loadHousehold($uriVariables['householdId'] ?? null),
+            $data instanceof FixedExpenseChangeInput => $this->loadHousehold($data->householdId),
+            default => $existingFixedExpense->getHousehold(),
+        };
         $day = $this->requireDay($data->day);
         $amountMinorUnits = $this->parseAmount($data->amount);
         $currency = $this->currencyRepository->findPlnOrThrow();
@@ -73,10 +83,11 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
                 $day,
                 $amountMinorUnits,
                 $currency,
+                $household,
             ): FixedExpense {
                 $fixedExpense = null === $existingFixedExpense
-                    ? $this->create($data, $day, $amountMinorUnits, $currency)
-                    : $this->update($existingFixedExpense, $data, $day, $amountMinorUnits, $currency);
+                    ? $this->create($data, $day, $amountMinorUnits, $currency, $household)
+                    : $this->update($existingFixedExpense, $data, $day, $amountMinorUnits, $currency, $household);
 
                 $this->fixedExpenseRepository->save($fixedExpense);
 
@@ -94,12 +105,14 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
         int $day,
         int $amountMinorUnits,
         Currency $currency,
+        Household $household,
     ): FixedExpense {
         $fixedExpense = new FixedExpense(
             $this->contractorResolver->resolve($data->contractorId, $data->contractorName),
             $day,
             $amountMinorUnits,
             $currency,
+            $household,
         );
         $fixedExpense->setDescription(OptionalText::normalize($data->description));
 
@@ -112,6 +125,7 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
         int $day,
         int $amountMinorUnits,
         Currency $currency,
+        Household $household,
     ): FixedExpense {
         $contractor = $this->contractorResolver->resolveForUpdate(
             $data->contractorId,
@@ -123,6 +137,7 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
         $fixedExpense->setDay($day);
         $fixedExpense->setAmount($amountMinorUnits);
         $fixedExpense->setCurrency($currency);
+        $fixedExpense->setHousehold($household);
         $fixedExpense->setDescription(OptionalText::normalize($data->description));
 
         return $fixedExpense;
@@ -140,6 +155,17 @@ final readonly class FixedExpenseProcessor implements ProcessorInterface
         }
 
         return $fixedExpense;
+    }
+
+    private function loadHousehold(mixed $householdId): Household
+    {
+        $household = $this->householdRepository->findByIdOrNull($householdId);
+
+        if (!$household) {
+            throw new UnprocessableEntityHttpException('Household not found.');
+        }
+
+        return $household;
     }
 
     private function requireDay(?int $day): int

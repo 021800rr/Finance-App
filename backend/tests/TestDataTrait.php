@@ -47,6 +47,15 @@ trait TestDataTrait
     }
 
     /**
+     * The address with {householdId} filled with the own-funds household, e.g. for the fixed expenses of a household:
+     * a data provider is static and cannot look the household up itself.
+     */
+    private function withOwnHousehold(string $uri): string
+    {
+        return str_replace('{householdId}', (string) $this->household()->getId(), $uri);
+    }
+
+    /**
      * An account by its number, e.g. "Bank1-ROR-PLN" from the fixtures.
      */
     private function account(string $accountNumber): Account
@@ -190,19 +199,21 @@ trait TestDataTrait
     }
 
     /**
-     * By default a PLN expense on the 10th, with a new contractor.
+     * By default a PLN expense of the own-funds household on the 10th, with a new contractor.
      */
     private function createFixedExpense(
         int $day = 10,
         int $amount = -15000,
         ?Contractor $contractor = null,
         ?string $description = null,
+        ?Household $household = null,
     ): FixedExpense {
         $fixedExpense = new FixedExpense(
             $contractor ?? $this->createContractor(),
             $day,
             $amount,
             $this->currency(),
+            $household ?? $this->household(),
         );
         $fixedExpense->setDescription($description);
 

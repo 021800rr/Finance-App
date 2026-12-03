@@ -33,6 +33,9 @@ final class ValidationViolationCodeApiTest extends WebTestCase
     use TestDataTrait;
     use JwtTrait;
 
+    /** The fixed expenses of the own-funds household; the requests fill in {householdId} (withOwnHousehold()). */
+    private const string FIXED_EXPENSES = '/api/households/{householdId}/fixed_expenses';
+
     private KernelBrowser $client;
 
     protected function setUp(): void
@@ -128,7 +131,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         $send = function (string $method, string $target, string $type, array $payload) use ($headers): void {
             $this->client->request(
                 $method,
-                $target,
+                $this->withOwnHousehold($target),
                 server: $headers + ['CONTENT_TYPE' => $type],
                 content: json_encode($payload, JSON_THROW_ON_ERROR),
             );
@@ -139,9 +142,9 @@ final class ValidationViolationCodeApiTest extends WebTestCase
 
         $send('POST', $uri, 'application/json', ['contractorName' => 'Length test'] + $valid);
         self::assertResponseStatusCodeSame(201);
-        $id = self::intAt(self::decodeObject((string) $this->client->getResponse()->getContent()), 'id');
+        $created = (string) $this->client->getResponse()->headers->get('Location');
 
-        $send('PATCH', $uri.'/'.$id, 'application/merge-patch+json', ['contractorName' => $tooLong]);
+        $send('PATCH', $created, 'application/merge-patch+json', ['contractorName' => $tooLong]);
         self::assertSame($expected, $this->codesAndParams()['contractorName'] ?? null);
     }
 
@@ -151,7 +154,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
     public static function resourcesWithAContractorName(): iterable
     {
         yield 'operation' => ['/api/account_operations', ['operationDate' => '2026-05-05', 'amount' => '-1.00']];
-        yield 'fixed expense' => ['/api/fixed_expenses', ['day' => 5, 'amount' => '-1.00']];
+        yield 'fixed expense' => [self::FIXED_EXPENSES, ['day' => 5, 'amount' => '-1.00']];
     }
 
     #[DataProvider('daysOutOfRange')]
@@ -160,10 +163,10 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         $expected = ['code' => 'fixed_expense.day_out_of_range', 'params' => ['min' => '1', 'max' => '28']];
         $valid = ['contractorName' => 'Day test', 'amount' => '-1.00'];
 
-        $this->send('POST', '/api/fixed_expenses', ['day' => $day] + $valid);
+        $this->send('POST', self::FIXED_EXPENSES, ['day' => $day] + $valid);
         self::assertSame(['day' => $expected], $this->codesAndParams());
 
-        $this->send('POST', '/api/fixed_expenses', ['day' => 5] + $valid);
+        $this->send('POST', self::FIXED_EXPENSES, ['day' => 5] + $valid);
         self::assertResponseStatusCodeSame(201);
         $id = self::intAt(self::decodeObject((string) $this->client->getResponse()->getContent()), 'id');
 
@@ -241,7 +244,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         $this->send('POST', '/api/account_operations', $contractor + $operation);
         self::assertSame($expected, $this->codesAndParams());
 
-        $this->send('POST', '/api/fixed_expenses', $contractor + ['day' => 5, 'amount' => '-1.00']);
+        $this->send('POST', self::FIXED_EXPENSES, $contractor + ['day' => 5, 'amount' => '-1.00']);
         self::assertSame($expected, $this->codesAndParams());
 
         self::assertSame($countBefore, $this->rowCounts());
@@ -260,7 +263,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
 
     public function testMissingContractorIsReportedTogetherWithOtherFields(): void
     {
-        $this->send('POST', '/api/fixed_expenses', ['day' => 29, 'amount' => '1.00']);
+        $this->send('POST', self::FIXED_EXPENSES, ['day' => 29, 'amount' => '1.00']);
 
         self::assertSame(
             ['contractorName', 'day', 'amount'],
@@ -275,7 +278,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
     public function testClearingTheContractorIsAViolationOnUpdate(array $contractor): void
     {
         $valid = ['contractorName' => 'Clear test', 'day' => 5, 'amount' => '-1.00'];
-        $this->send('POST', '/api/fixed_expenses', $valid);
+        $this->send('POST', self::FIXED_EXPENSES, $valid);
         self::assertResponseStatusCodeSame(201);
         $id = self::intAt(self::decodeObject((string) $this->client->getResponse()->getContent()), 'id');
 
@@ -298,7 +301,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
 
     public function testUpdateWithoutContractorFieldsKeepsTheContractor(): void
     {
-        $this->send('POST', '/api/fixed_expenses', ['contractorName' => 'Keep test', 'day' => 5, 'amount' => '-1.00']);
+        $this->send('POST', self::FIXED_EXPENSES, ['contractorName' => 'Keep test', 'day' => 5, 'amount' => '-1.00']);
         self::assertResponseStatusCodeSame(201);
         $id = self::intAt(self::decodeObject((string) $this->client->getResponse()->getContent()), 'id');
 
@@ -350,7 +353,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         $fields = [
             ['/api/account_operations', 'accountId', 'account.not_found'],
             ['/api/account_operations', 'contractorId', 'contractor.not_found'],
-            ['/api/fixed_expenses', 'contractorId', 'contractor.not_found'],
+            [self::FIXED_EXPENSES, 'contractorId', 'contractor.not_found'],
             ['/api/transfers', 'fromAccountId', 'account.not_found'],
             ['/api/transfers', 'toAccountId', 'account.not_found'],
             ['/api/currency_exchange_rates', 'bankId', 'bank.not_found'],
@@ -367,7 +370,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
 
     public function testMissingContractorIdIsAViolationOnUpdate(): void
     {
-        $this->send('POST', '/api/fixed_expenses', ['contractorName' => 'Update', 'day' => 5, 'amount' => '-1.00']);
+        $this->send('POST', self::FIXED_EXPENSES, ['contractorName' => 'Update', 'day' => 5, 'amount' => '-1.00']);
         self::assertResponseStatusCodeSame(201);
         $id = self::intAt(self::decodeObject((string) $this->client->getResponse()->getContent()), 'id');
 
@@ -448,6 +451,21 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         $this->em()->clear();
         self::assertFalse($this->em()->find(Account::class, $previous)?->isMain());
         self::assertTrue($this->em()->find(Account::class, $next)?->isMain());
+    }
+
+    public function testIsMainTrueInAnotherHouseholdKeepsTheMainAccountOfTheFirst(): void
+    {
+        $ours = $this->accountId('Bank1-ROR-PLN');
+        $theirs = $this->accountId('Bank2-MATKA-ROR');
+        $this->send('PATCH', '/api/accounts/'.$ours, ['isMain' => true]);
+        self::assertResponseIsSuccessful();
+
+        $this->send('PATCH', '/api/accounts/'.$theirs, ['isMain' => true]);
+
+        self::assertResponseIsSuccessful();
+        $this->em()->clear();
+        self::assertTrue($this->em()->find(Account::class, $ours)?->isMain());
+        self::assertTrue($this->em()->find(Account::class, $theirs)?->isMain());
     }
 
     public function testLeavingIsMainOutKeepsItOnEveryAccount(): void
@@ -698,7 +716,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
     ): void {
         $countBefore = $this->rowCounts();
 
-        $this->client->request('POST', $uri, server: [
+        $this->client->request('POST', $this->withOwnHousehold($uri), server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$this->jwt(),
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => 'application/json',
@@ -720,8 +738,8 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         yield 'contractor name' => ['/api/contractors', ['name' => $text], 'name'];
         yield 'operation contractor name' => ['/api/account_operations', ['contractorName' => $text], 'contractorName'];
         yield 'operation description' => ['/api/account_operations', ['description' => $text], 'description'];
-        yield 'fixed expense contractor name' => ['/api/fixed_expenses', ['contractorName' => $text], 'contractorName'];
-        yield 'fixed expense description' => ['/api/fixed_expenses', ['description' => $text], 'description'];
+        yield 'fixed expense contractor name' => [self::FIXED_EXPENSES, ['contractorName' => $text], 'contractorName'];
+        yield 'fixed expense description' => [self::FIXED_EXPENSES, ['description' => $text], 'description'];
         yield 'transfer description' => ['/api/transfers', ['description' => $text], 'description'];
         yield 'gold asset description' => ['/api/gold_assets', ['description' => $text], 'description'];
     }
@@ -978,9 +996,9 @@ final class ValidationViolationCodeApiTest extends WebTestCase
      */
     public static function wrongTypes(): iterable
     {
-        yield 'day' => ['/api/fixed_expenses', ['day' => 'x'], 'day', 'number|null'];
+        yield 'day' => [self::FIXED_EXPENSES, ['day' => 'x'], 'day', 'number|null'];
         yield 'text field' => ['/api/contractors', ['name' => 5], 'name', 'string|null'];
-        yield 'amount' => ['/api/fixed_expenses', ['amount' => 5], 'amount', 'string|null'];
+        yield 'amount' => [self::FIXED_EXPENSES, ['amount' => 5], 'amount', 'string|null'];
     }
 
     #[DataProvider('wrongConfirmedValues')]
@@ -1010,7 +1028,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
 
     public function testEveryWrongTypeIsReportedAtOnce(): void
     {
-        $this->send('POST', '/api/fixed_expenses', ['day' => 'x', 'amount' => 5, 'description' => 5]);
+        $this->send('POST', self::FIXED_EXPENSES, ['day' => 'x', 'amount' => 5, 'description' => 5]);
 
         self::assertSame(
             [
@@ -1093,7 +1111,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
     private function send(string $method, string $uri, array $payload): void
     {
         $type = 'PATCH' === $method ? 'application/merge-patch+json' : 'application/json';
-        $this->client->request($method, $uri, server: [
+        $this->client->request($method, $this->withOwnHousehold($uri), server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$this->jwt(),
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => $type,
@@ -1139,7 +1157,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
 
         return [
             '/api/account_operations' => $operation,
-            '/api/fixed_expenses' => ['day' => 5, 'amount' => '-1.00'],
+            self::FIXED_EXPENSES => ['day' => 5, 'amount' => '-1.00'],
         ];
     }
 
@@ -1152,8 +1170,7 @@ final class ValidationViolationCodeApiTest extends WebTestCase
         foreach ($this->validContractorlessPayloads() as $uri => $valid) {
             $this->send('POST', $uri, ['contractorId' => $contractor->getId()] + $valid);
             self::assertResponseStatusCodeSame(201);
-            $id = self::intAt(self::decodeObject((string) $this->client->getResponse()->getContent()), 'id');
-            $uris[] = $uri.'/'.$id;
+            $uris[] = (string) $this->client->getResponse()->headers->get('Location');
         }
 
         return $uris;

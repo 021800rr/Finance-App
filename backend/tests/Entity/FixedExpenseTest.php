@@ -7,6 +7,7 @@ namespace App\Tests\Entity;
 use App\Entity\Contractor;
 use App\Entity\Currency;
 use App\Entity\FixedExpense;
+use App\Entity\Household;
 use PHPUnit\Framework\TestCase;
 
 final class FixedExpenseTest extends TestCase
@@ -78,17 +79,35 @@ final class FixedExpenseTest extends TestCase
     {
         $contractor = new Contractor('Test Contractor');
         $currency = new Currency('PLN');
+        $household = new Household('Test Household');
 
-        $fixedExpense = new FixedExpense($contractor, 15, -5000, $currency);
+        $fixedExpense = new FixedExpense($contractor, 15, -5000, $currency, $household);
 
         self::assertSame($contractor, $fixedExpense->getContractor());
         self::assertSame(15, $fixedExpense->getDay());
         self::assertSame(-5000, $fixedExpense->getAmount());
         self::assertSame($currency, $fixedExpense->getCurrency());
+        self::assertSame($household, $fixedExpense->getHousehold());
+    }
+
+    public function testSetHouseholdMovesTheExpenseToAnotherHousehold(): void
+    {
+        $fixedExpense = $this->createFixedExpense();
+        $otherHousehold = new Household('Other Household', false);
+
+        $fixedExpense->setHousehold($otherHousehold);
+
+        self::assertSame($otherHousehold, $fixedExpense->getHousehold());
     }
 
     private function createFixedExpense(): FixedExpense
     {
-        return new FixedExpense(new Contractor('Test Contractor'), 10, -1000, new Currency('PLN'));
+        return new FixedExpense(
+            new Contractor('Test Contractor'),
+            10,
+            -1000,
+            new Currency('PLN'),
+            new Household('Test Household'),
+        );
     }
 }

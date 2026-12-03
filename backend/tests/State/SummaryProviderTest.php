@@ -143,12 +143,15 @@ final class SummaryProviderTest extends KernelTestCase
         self::assertTrue($row->missingRate);
     }
 
-    public function testProvideMarksOnlyTheMainAccountAsMain(): void
+    public function testProvideMarksTheMainAccountOfEachHouseholdAsMain(): void
     {
         $mainNumber = 'MAIN-'.uniqid();
         $otherNumber = 'OTHER-'.uniqid();
+        $theirMainNumber = 'THEIR-MAIN-'.uniqid();
         $this->createAccount(accountNumber: $mainNumber, main: true);
         $this->createAccount(accountNumber: $otherNumber);
+        $theirHousehold = $this->household(ownFunds: false);
+        $this->createAccount(household: $theirHousehold, accountNumber: $theirMainNumber, main: true);
 
         $this->pushRequest([]);
 
@@ -157,12 +160,17 @@ final class SummaryProviderTest extends KernelTestCase
         self::assertInstanceOf(SummaryResource::class, $result);
         $mainRow = $this->findAccountRow($result, $mainNumber);
         $otherRow = $this->findAccountRow($result, $otherNumber);
+        $theirMainRow = $this->findAccountRow($result, $theirMainNumber);
         self::assertNotNull($mainRow);
         self::assertNotNull($otherRow);
+        self::assertNotNull($theirMainRow);
         self::assertTrue($mainRow->isMain);
         self::assertFalse($otherRow->isMain);
+        self::assertTrue($theirMainRow->isMain);
+        self::assertSame($this->household()->getId(), $mainRow->householdId);
+        self::assertSame($theirHousehold->getId(), $theirMainRow->householdId);
         self::assertCount(
-            1,
+            2,
             array_filter($result->accounts, static fn (SummaryAccount $account): bool => $account->isMain),
         );
     }

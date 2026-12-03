@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'fixed_expense')]
 #[ORM\Index(name: 'idx_fixed_expense_contractor', columns: ['contractor_id'])]
 #[ORM\Index(name: 'idx_fixed_expense_currency', columns: ['currency_code'])]
+#[ORM\Index(name: 'idx_fixed_expense_household', columns: ['household_id'])]
 class FixedExpense
 {
     use TimestampTrait;
@@ -45,10 +46,24 @@ class FixedExpense
     #[ORM\JoinColumn(name: 'currency_code', referencedColumnName: 'code', nullable: false, onDelete: 'RESTRICT')]
     private Currency $currency;
 
-    public function __construct(Contractor $contractor, int $day, int $amount, Currency $currency)
-    {
+    /**
+     * The household the expense is paid from: it is planned on the main account of this household
+     * (FixedExpensePlannerService). It can be moved to another household.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'household_id', nullable: false, onDelete: 'RESTRICT')]
+    private Household $household;
+
+    public function __construct(
+        Contractor $contractor,
+        int $day,
+        int $amount,
+        Currency $currency,
+        Household $household,
+    ) {
         $this->contractor = $contractor;
         $this->currency = $currency;
+        $this->household = $household;
         $this->setDay($day);
         $this->setAmount($amount);
     }
@@ -108,6 +123,16 @@ class FixedExpense
     public function setCurrency(Currency $currency): void
     {
         $this->currency = $currency;
+    }
+
+    public function getHousehold(): Household
+    {
+        return $this->household;
+    }
+
+    public function setHousehold(Household $household): void
+    {
+        $this->household = $household;
     }
 
     public function getAmountAsMoney(): Money

@@ -29,6 +29,7 @@ class AppFixtures extends Fixture
     public const string REF_CURRENCY_CHF = 'currency-chf';
     public const string REF_BANK_1 = 'bank-1';
     public const string REF_BANK_4 = 'bank-4';
+    public const string REF_HOUSEHOLD_NASZE = 'household-nasze';
     public const string REF_ACCOUNT_BANK1_ROR_PLN = 'account-bank1-ror-pln';
     public const string REF_ACCOUNT_BANK1_WAK_PLN = 'account-bank1-wak-pln';
     public const string REF_ACCOUNT_BANK1_WAK_CHF = 'account-bank1-wak-chf';
@@ -76,6 +77,7 @@ class AppFixtures extends Fixture
         /* HOUSEHOLDS */
         $nasze = $this->household($manager, 'Nasze', true);
         $matka = $this->household($manager, 'Matka', false);
+        $this->addReference(self::REF_HOUSEHOLD_NASZE, $nasze);
 
         /* ACCOUNTS */
         $accountBank1RorPln = $this->account($manager, $bank1, $pln, $ror, $nasze, 'Bank1-ROR-PLN', isMain: true);

@@ -20,8 +20,8 @@ use Doctrine\ORM\Mapping as ORM;
     columns: ['bank_id', 'account_number']
 )]
 #[ORM\UniqueConstraint(
-    name: 'uniq_account_is_main',
-    columns: ['is_main'],
+    name: 'uniq_account_main_per_household',
+    columns: ['household_id'],
     options: ['where' => '(is_main = true)']
 )]
 class Account
@@ -146,9 +146,9 @@ class Account
      * Outside of fixtures/tests building a fresh account from scratch, use
      * AccountRepository::setAsMainAccount() instead of calling this with
      * true directly — it's the one place responsible for unsetting the
-     * previous main account first, so at most one account stays main (also
-     * enforced in the database by the uniq_account_is_main partial unique
-     * index).
+     * previous main account of the household first, so each household keeps
+     * at most one main account (also enforced in the database by the
+     * uniq_account_main_per_household partial unique index).
      */
     public function setMain(bool $isMain): void
     {

@@ -40,24 +40,9 @@ final class FixedExpensePlanningException extends \RuntimeException implements B
     public static function noMainAccount(): self
     {
         return new self(
-            'No account is marked as the main account. Mark one account as main first.',
+            'No account is marked as the main account of this household. Mark one of its accounts as main first.',
             'fixed_expense.plan_no_main_account',
             'No main account',
-        );
-    }
-
-    public static function mainAccountNotOwn(string $accountNumber, string $householdName): self
-    {
-        return new self(
-            sprintf(
-                'Fixed expenses can only be planned on our own accounts, but the main account "%s" belongs to "%s". '
-                .'Mark one of our accounts as main first.',
-                $accountNumber,
-                $householdName
-            ),
-            'fixed_expense.plan_main_not_own',
-            'Main account not ours',
-            ['account' => $accountNumber, 'household' => $householdName],
         );
     }
 

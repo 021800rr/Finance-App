@@ -31,7 +31,7 @@ final class OpenApiContractTest extends WebTestCase
         yield 'logged-in user' => ['Me', ['email']];
         yield 'fixed expense' => [
             'FixedExpense',
-            ['id', 'contractorId', 'contractorName', 'day', 'amount', 'currencyCode'],
+            ['id', 'householdId', 'contractorId', 'contractorName', 'day', 'amount', 'currencyCode'],
         ];
         yield 'fixed expense plan' => ['FixedExpensePlan', ['accountId', 'month', 'createdCount']];
         yield 'gold asset' => ['GoldAsset', ['id', 'formId', 'formName', 'description', 'ounces']];
@@ -70,8 +70,8 @@ final class OpenApiContractTest extends WebTestCase
         yield 'account of the summary' => [
             'SummaryAccount_noid',
             [
-                'id', 'bankName', 'typeName', 'currencyCode', 'accountNumber', 'hidden', 'householdName', 'isOwnFunds',
-                'isRetirement', 'saldo', 'missingRate', 'isMain',
+                'id', 'bankName', 'typeName', 'currencyCode', 'accountNumber', 'hidden', 'householdId', 'householdName',
+                'isOwnFunds', 'isRetirement', 'saldo', 'missingRate', 'isMain',
             ],
         ];
         yield 'total of a type in the summary' => ['SummaryTypeTotal_noid', ['raw', 'pln']];

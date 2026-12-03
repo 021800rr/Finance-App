@@ -49,9 +49,20 @@ final class AccountBalanceReportRepositoryTest extends KernelTestCase
         self::assertSame($account->getType()->getName(), $row['type']);
         self::assertSame('PLN', $row['currency']);
         self::assertFalse($row['hidden']);
+        self::assertFalse($row['is_main']);
+        self::assertSame($account->getHousehold()->getId(), $row['household_id']);
         self::assertSame($account->getHousehold()->getName(), $row['household']);
         self::assertTrue($row['is_own_funds']);
         self::assertSame('25050', $row['saldo']);
+    }
+
+    public function testFetchAccountBalancesMarksTheMainAccountOfEachHousehold(): void
+    {
+        $ours = $this->createAccount(main: true);
+        $theirs = $this->createAccount(household: $this->household(ownFunds: false), main: true);
+
+        self::assertTrue($this->findBalanceRow($ours->getAccountNumber())['is_main'] ?? null);
+        self::assertTrue($this->findBalanceRow($theirs->getAccountNumber())['is_main'] ?? null);
     }
 
     public function testFetchAccountBalancesSumsMultipleOperations(): void
@@ -107,6 +118,8 @@ final class AccountBalanceReportRepositoryTest extends KernelTestCase
      *     currency: string,
      *     account_number: string,
      *     hidden: bool,
+     *     is_main: bool,
+     *     household_id: int,
      *     household: string,
      *     is_own_funds: bool,
      *     is_retirement: bool,

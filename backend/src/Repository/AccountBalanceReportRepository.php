@@ -21,6 +21,8 @@ final readonly class AccountBalanceReportRepository
      *     currency: string,
      *     account_number: string,
      *     hidden: bool,
+     *     is_main: bool,
+     *     household_id: int,
      *     household: string,
      *     is_own_funds: bool,
      *     is_retirement: bool,
@@ -38,6 +40,8 @@ final readonly class AccountBalanceReportRepository
          *      currency: string,
          *      account_number: string,
          *      hidden: bool,
+         *      is_main: bool,
+         *      household_id: int,
          *      household: string,
          *      is_own_funds: bool,
          *      is_retirement: bool,
@@ -53,6 +57,8 @@ final readonly class AccountBalanceReportRepository
                 c.code AS currency,
                 a.account_number,
                 a.hidden,
+                a.is_main,
+                h.id AS household_id,
                 h.name AS household,
                 h.is_own_funds,
                 at.is_retirement,
@@ -63,7 +69,8 @@ final readonly class AccountBalanceReportRepository
                     JOIN currency c ON c.code = a.currency_code
                     JOIN household h ON h.id = a.household_id
                     LEFT JOIN account_operation o ON o.account_id = a.id
-            GROUP BY a.id, b.name, at.name, c.code, a.account_number, a.hidden, h.name, h.is_own_funds, at.is_retirement
+            GROUP BY a.id, b.name, at.name, c.code, a.account_number, a.hidden, a.is_main, h.id, h.name, h.is_own_funds,
+                at.is_retirement
             -- The place set by hand in account.sort_order first; the accounts without one after them, by number.
             ORDER BY a.sort_order NULLS LAST, a.account_number
             SQL

@@ -34,14 +34,16 @@ function show(path: string, route: string, element: ReactNode) {
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('form request bodies', () => {
+  // For a fixed expense also its household, unchanged.
   it.each(['operation', 'fixed-expense'])('omits an unchanged contractor when editing %s', async (kind) => {
     const fetch = vi.fn((path: string, init?: RequestInit) => {
       if (init?.method === 'PATCH') {
         return Promise.resolve(new Response(null, { status: 204 }))
       }
       const data = path === '/api/accounts' ? [account(1)]
+        : path === '/api/households' ? [{ id: 1, name: 'Nasze', isOwnFunds: true }]
         : path.startsWith('/api/contractors') ? [{ id: 4, name: 'Shop' }]
-        : { ...operation, day: 10 }
+        : { ...operation, day: 10, householdId: 1 }
       return Promise.resolve(Response.json(data))
     })
     vi.stubGlobal('fetch', fetch)

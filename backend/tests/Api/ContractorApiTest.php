@@ -99,7 +99,7 @@ final class ContractorApiTest extends WebTestCase
         $name = 'Race in a record '.uniqid();
         $this->loseTheNextContractorRace($this->client);
 
-        $this->client->request('POST', $uri, server: [
+        $this->client->request('POST', $this->withOwnHousehold($uri), server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$token,
             'CONTENT_TYPE' => 'application/json',
         ], content: json_encode(['contractorName' => $name] + $record, JSON_THROW_ON_ERROR));
@@ -113,7 +113,7 @@ final class ContractorApiTest extends WebTestCase
     public static function recordsCreatingAContractor(): iterable
     {
         yield 'operation' => ['/api/account_operations', ['operationDate' => '2026-05-05', 'amount' => '-1.00']];
-        yield 'fixed expense' => ['/api/fixed_expenses', ['day' => 5, 'amount' => '-1.00']];
+        yield 'fixed expense' => ['/api/households/{householdId}/fixed_expenses', ['day' => 5, 'amount' => '-1.00']];
     }
 
     private function postContractor(string $name, string $token): void

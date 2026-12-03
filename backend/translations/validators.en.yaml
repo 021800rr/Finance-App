@@ -52,6 +52,7 @@ fixed_expense:
     amount_out_of_range: 'The amount must be negative, between -999,999.99 and -0.01.'
     day_out_of_range: 'Day must be between 1 and 28.'
     day_required: 'Please enter the day of the month.'
+    household_required: 'Please select a household.'
 
 gold_asset:
     not_found: 'This gold asset does not exist.'

@@ -22,6 +22,10 @@ const EditOperationPage = lazyPage(() => import('./operation/EditOperationPage')
 const TransferPage = lazyPage(() => import('./transfer/TransferPage'), 'TransferPage')
 const SearchPage = lazyPage(() => import('./search/SearchPage'), 'SearchPage')
 const FixedExpensesPage = lazyPage(() => import('./fixedExpense/FixedExpensesPage'), 'FixedExpensesPage')
+const OwnFixedExpensesRedirect = lazyPage(
+  () => import('./fixedExpense/OwnFixedExpensesRedirect'),
+  'OwnFixedExpensesRedirect',
+)
 const EditFixedExpensePage = lazyPage(() => import('./fixedExpense/EditFixedExpensePage'), 'EditFixedExpensePage')
 const RatesPage = lazyPage(() => import('./rate/RatesPage'), 'RatesPage')
 const GoldAssetsPage = lazyPage(() => import('./goldAsset/GoldAssetsPage'), 'GoldAssetsPage')
@@ -50,7 +54,8 @@ function App() {
         <Route path="operation/:id/edit" element={<EditOperationPage />} />
         <Route path="transfer/new" element={<TransferPage />} />
         <Route path="search" element={<SearchPage />} />
-        <Route path="fixed-expense" element={<FixedExpensesPage />} />
+        <Route path="fixed-expense" element={<OwnFixedExpensesRedirect />} />
+        <Route path="household/:id/fixed-expense" element={<FixedExpensesPage />} />
         <Route path="fixed-expense/:id/edit" element={<EditFixedExpensePage />} />
         <Route path="rate" element={<RatesPage />} />
         <Route path="gold-assets" element={<GoldAssetsPage />} />

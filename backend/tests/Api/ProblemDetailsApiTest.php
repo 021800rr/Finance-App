@@ -192,9 +192,15 @@ final class ProblemDetailsApiTest extends WebTestCase
         }
     }
 
-    public function testLosingTheMainAccountRaceIsAConflictAndKeepsOneMainAccount(): void
+    public function testLosingTheMainAccountRaceIsAConflictAndKeepsOneMainAccountInTheHousehold(): void
     {
-        $accounts = $this->em()->getRepository(Account::class)->findBy(['isMain' => false], ['id' => 'ASC'], 2);
+        // Both accounts of the same household: only there can marking the rival as main collide with this request.
+        $household = $this->household();
+        $accounts = $this->em()->getRepository(Account::class)->findBy(
+            ['isMain' => false, 'household' => $household],
+            ['id' => 'ASC'],
+            2,
+        );
         self::assertCount(2, $accounts);
         [$account, $rival] = $accounts;
         $rivalId = $rival->getId();
@@ -208,10 +214,10 @@ final class ProblemDetailsApiTest extends WebTestCase
 
         $problem = $this->assertProblem(409, 'account.main_changed_concurrently', []);
         self::assertStringNotContainsString('SQLSTATE', self::stringAt($problem, 'detail'));
-        self::assertSame(
-            1,
-            $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM account WHERE is_main = true'),
-        );
+        self::assertSame(1, $this->em()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM account WHERE is_main = true AND household_id = ?',
+            [$household->getId()],
+        ));
     }
 
     public function testAnOverlookedDuplicateIsAConflictWithoutSql(): void
@@ -239,7 +245,8 @@ final class ProblemDetailsApiTest extends WebTestCase
         $contractor = $this->em()->getRepository(Contractor::class)->findOneBy([]);
         self::assertNotNull($contractor);
 
-        $this->client->request('POST', '/api/fixed_expenses', server: [
+        $uri = $this->withOwnHousehold('/api/households/{householdId}/fixed_expenses');
+        $this->client->request('POST', $uri, server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$token,
             'CONTENT_TYPE' => 'application/json',
         ], content: json_encode(
@@ -295,10 +302,14 @@ final class ProblemDetailsApiTest extends WebTestCase
         yield 'new contractor' => ['/api/contractors', 'post', 'contractor.name_not_unique'];
         yield 'new operation' => ['/api/account_operations', 'post', 'contractor.name_not_unique'];
         yield 'changed operation' => ['/api/account_operations/{id}', 'patch', 'contractor.name_not_unique'];
-        yield 'new fixed expense' => ['/api/fixed_expenses', 'post', 'contractor.name_not_unique'];
+        yield 'new fixed expense' => [
+            '/api/households/{householdId}/fixed_expenses',
+            'post',
+            'contractor.name_not_unique',
+        ];
         yield 'changed fixed expense' => ['/api/fixed_expenses/{id}', 'patch', 'contractor.name_not_unique'];
         yield 'main account' => ['/api/accounts/{id}', 'patch', 'account.main_changed_concurrently'];
-        yield 'planning' => ['/api/fixed_expenses/plan', 'post', 'fixed_expense.plan_'];
+        yield 'planning' => ['/api/households/{householdId}/fixed_expenses/plan', 'post', 'fixed_expense.plan_'];
     }
 
     /**
@@ -549,7 +560,8 @@ final class ProblemDetailsApiTest extends WebTestCase
 
     public function testOperationWithoutABodyDoesNotRequireOne(): void
     {
-        $this->client->request('POST', '/api/fixed_expenses/plan', server: [
+        $uri = $this->withOwnHousehold('/api/households/{householdId}/fixed_expenses/plan');
+        $this->client->request('POST', $uri, server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$this->jwt(),
             'CONTENT_TYPE' => 'application/json',
         ]);

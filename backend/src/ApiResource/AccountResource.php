@@ -42,7 +42,8 @@ use App\ValueObject\Money;
         new Patch(
             openapi: new OpenApiOperation(security: [['JWT' => []]]),
             description: 'Updates an account. "hidden" mirrors the web app\'s "Hide"/"Show" toggle. '
-            .'"isMain" mirrors the ☆ toggle: true makes this the main account and unsets the previous one. '
+            .'"isMain" mirrors the ☆ toggle: true makes this the main account of its household and unsets the '
+            .'previous main account of the same household. '
             .'No other edits are supported.',
             input: AccountInput::class,
             provider: AccountProvider::class,
@@ -78,7 +79,7 @@ final readonly class AccountResource
             example: false,
         )]
         public bool $hidden,
-        #[ApiProperty(description: 'Whether this is the main account.', required: true, example: true)]
+        #[ApiProperty(description: 'Whether this is the main account of its household.', required: true, example: true)]
         public bool $isMain,
         #[ApiProperty(description: 'Bank name.', required: true, example: 'mBank')]
         public string $bankName,

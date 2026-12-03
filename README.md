@@ -124,5 +124,13 @@ automatycznie.
 Jeżeli robisz przelew między kontami o różnych walutach, musisz podać obie kwoty: "100 PLN / 25 EUR". **NIE** podajemy
 żadnych znaków `+/-`.
 
-Opłaty stałe (czynsz, subskrypcje, abonamenty ...): dodaj opłaty stałe do systemu, a zanim zacznie się nowy miesiąc,
-dorzuć je do konta głównego ("Zaplanuj wydatki").
+## Opłaty stałe
+
+Czynsz, subskrypcje, abonamenty ...  
+Każde gospodarstwo ma własną listę opłat.
+
+- Menu "Opłaty stałe" otwiera opłaty głównego gospodarstwa, a linki na stronie prowadzą do pozostałych.
+- Nowa opłata trafia do gospodarstwa, którego stronę oglądasz.
+- Zanim zacznie się nowy miesiąc, kliknij "Zaplanuj wydatki". Każda opłata gospodarstwa staje się operacją na jego 
+  dedykowanym koncie "głównym" koncie głównym z datą w kolejnym miesiącu.
+

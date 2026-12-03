@@ -1,6 +1,8 @@
 import { EyeIcon, EyeSlashIcon, ListBulletIcon } from '@heroicons/react/24/outline'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { householdColor } from '../household/householdColor'
+import { useHouseholdName } from '../household/householdName'
 import { errorMessage } from '../messages'
 import { formatAmount } from '../money'
 import { Code } from '../ui/Code'
@@ -36,6 +38,7 @@ const COLUMNS: Column[] = [
 
 export function AccountsTable({ accounts }: { accounts: SummaryAccount[] }) {
   const { t } = useTranslation()
+  const householdName = useHouseholdName()
   // Not sorted at first: the order of the API (by account number), as in the web app.
   const [sort, setSort] = React.useState<SortState>(null)
   const column = COLUMNS.find((candidate) => candidate.key === sort?.column)
@@ -78,51 +81,61 @@ export function AccountsTable({ accounts }: { accounts: SummaryAccount[] }) {
           </tr>
         </thead>
         <tbody className={BODY}>
-          {rows.map((account) => (
-            <tr key={account.id} className={account.hidden ? `${ROW} ${HIDDEN}` : ROW}>
-              <td className={CELL}>{account.bankName}</td>
-              <td className={CELL}>{account.typeName}</td>
-              <td className={CELL}><Code>{account.accountNumber}</Code></td>
-              <td className={`${CELL} text-right`}>
-                {account.missingRate ? (
-                  <span className="rounded bg-red-600 px-2 py-0.5 text-xs text-white">{t('home.missing_rate')}</span>
-                ) : (
-                  account.rate && (
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {formatAmount(account.rate.amount)}
-                    </span>
-                  )
-                )}
-              </td>
-              <td className={`${CELL} ${AMOUNT}`}>{formatAmount(account.saldo.amount)}</td>
-              <td className={CELL}>{account.currencyCode}</td>
-              <td className={CELL}>
-                <div className="flex items-center justify-end gap-3">
-                  {account.isMain ? (
-                    // A screen reader says "Konto główne", not the name of the star character.
-                    <span title={t('home.main_account')}>
-                      <span aria-hidden="true">★</span>
-                      <span className="sr-only">{t('home.main_account')}</span>
-                    </span>
+          {rows.map((account) => {
+            // Each household has its own main account: the stars take its colour, their texts name it.
+            const household = { household: householdName(account.householdName) }
+            const star = householdColor(account.householdId)
+
+            return (
+              <tr key={account.id} className={account.hidden ? `${ROW} ${HIDDEN}` : ROW}>
+                <td className={CELL}>{account.bankName}</td>
+                <td className={CELL}>{account.typeName}</td>
+                <td className={CELL}><Code>{account.accountNumber}</Code></td>
+                <td className={`${CELL} text-right`}>
+                  {account.missingRate ? (
+                    <span className="rounded bg-red-600 px-2 py-0.5 text-xs text-white">{t('home.missing_rate')}</span>
                   ) : (
-                    <IconButton label={t('home.set_main')} onClick={() => makeMain(account)} disabled={busy}>
-                      ☆
-                    </IconButton>
+                    account.rate && (
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {formatAmount(account.rate.amount)}
+                      </span>
+                    )
                   )}
-                  <IconLink to={`/account/${account.id}/operations`} label={t('home.history')}>
-                    <ListBulletIcon className="size-5" />
-                  </IconLink>
-                  <IconButton
-                    label={account.hidden ? t('home.show') : t('home.hide')}
-                    onClick={() => toggleHidden(account)}
-                    disabled={busy}
-                  >
-                    {account.hidden ? <EyeIcon className="size-5" /> : <EyeSlashIcon className="size-5" />}
-                  </IconButton>
-                </div>
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className={`${CELL} ${AMOUNT}`}>{formatAmount(account.saldo.amount)}</td>
+                <td className={CELL}>{account.currencyCode}</td>
+                <td className={CELL}>
+                  <div className="flex items-center justify-end gap-3">
+                    {account.isMain ? (
+                      // A screen reader says "Konto główne gospodarstwa …", not the name of the star character.
+                      <span title={t('home.main_account', household)}>
+                        <span aria-hidden="true" className={star}>★</span>
+                        <span className="sr-only">{t('home.main_account', household)}</span>
+                      </span>
+                    ) : (
+                      <IconButton
+                        label={t('home.set_main', household)}
+                        onClick={() => makeMain(account)}
+                        disabled={busy}
+                      >
+                        <span className={star}>☆</span>
+                      </IconButton>
+                    )}
+                    <IconLink to={`/account/${account.id}/operations`} label={t('home.history')}>
+                      <ListBulletIcon className="size-5" />
+                    </IconLink>
+                    <IconButton
+                      label={account.hidden ? t('home.show') : t('home.hide')}
+                      onClick={() => toggleHidden(account)}
+                      disabled={busy}
+                    >
+                      {account.hidden ? <EyeIcon className="size-5" /> : <EyeSlashIcon className="size-5" />}
+                    </IconButton>
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
           {accounts.length === 0 && <EmptyRow columns={COLUMNS.length + 1} text={t('app.no_accounts')} />}
         </tbody>
       </table>

@@ -6,7 +6,6 @@ namespace App\ApiResource\Input;
 
 use ApiPlatform\Metadata\ApiProperty;
 use App\Entity\Contractor;
-use App\Entity\FixedExpense;
 use App\Validator\ContractorGiven;
 use App\Validator\DecimalString;
 use App\Validator\NoNullCharacter;
@@ -14,12 +13,13 @@ use App\Validator\RecordExists;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * What a client sends to create a fixed expense (POST) or to change one (PATCH). Any field may be missing or null
- * here: the validation then says which one and why, with a code the clients translate. What the API answers is
- * FixedExpenseResource, where every field is always there.
+ * What a client sends to create a fixed expense (POST); a change (PATCH) is FixedExpenseChangeInput, the same with
+ * the household. Any field may be missing or null here: the validation then says which one and why, with a code the
+ * clients translate. A new fixed expense goes to the household in the address, so a householdId sent here is ignored.
+ * What the API answers is FixedExpenseResource, where every field is always there.
  */
 #[ContractorGiven]
-final class FixedExpenseInput
+class FixedExpenseInput
 {
     /**
      * The fixed expense being changed (PATCH), null for a new one (POST): ContractorGiven tells them apart by it.
@@ -73,20 +73,4 @@ final class FixedExpenseInput
     #[Assert\Length(max: 255, normalizer: 'trim', maxMessage: 'common.description_max_length')]
     #[NoNullCharacter]
     public ?string $description = null;
-
-    /**
-     * The current values of a fixed expense, for PATCH to lay the request over: what the request leaves out stays.
-     */
-    public static function fromEntity(FixedExpense $fixedExpense): self
-    {
-        $input = new self();
-        $input->id = $fixedExpense->getId();
-        $input->contractorId = $fixedExpense->getContractor()->getId();
-        $input->contractorName = $fixedExpense->getContractor()->getName();
-        $input->day = $fixedExpense->getDay();
-        $input->amount = $fixedExpense->getAmountAsMoney()->toDecimalString();
-        $input->description = $fixedExpense->getDescription();
-
-        return $input;
-    }
 }

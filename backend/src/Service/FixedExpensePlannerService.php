@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Account;
 use App\Entity\AccountOperation;
 use App\Entity\FixedExpense;
+use App\Entity\Household;
 use App\Exception\FixedExpensePlanningException;
 use App\Repository\AccountOperationRepository;
 use App\Repository\AccountRepository;
@@ -24,29 +25,32 @@ final readonly class FixedExpensePlannerService
     }
 
     /**
+     * Plans the fixed expenses of the household on its main account, one operation each, dated in the next month.
+     *
      * @throws \DateMalformedStringException
      * @throws FixedExpensePlanningException
      */
-    public function planNextMonth(): FixedExpensePlanResult
+    public function planNextMonth(Household $household): FixedExpensePlanResult
     {
-        return $this->entityManager->wrapInTransaction(fn (): FixedExpensePlanResult => $this->plan());
+        return $this->entityManager->wrapInTransaction(fn (): FixedExpensePlanResult => $this->plan($household));
     }
 
     /**
      * @throws \DateMalformedStringException
      * @throws FixedExpensePlanningException
      */
-    private function plan(): FixedExpensePlanResult
+    private function plan(Household $household): FixedExpensePlanResult
     {
-        // A concurrent planning waits here until this one commits, so its duplicate check sees these operations.
-        $account = $this->accountRepository->findMainForUpdate();
+        // A concurrent planning of the household waits here until this one commits, so its duplicate check sees these
+        // operations.
+        $account = $this->accountRepository->findMainForUpdate($household);
         $this->validateAccount($account);
 
         $targetMonth = new \DateTimeImmutable('first day of next month');
         $year = (int) $targetMonth->format('Y');
         $month = (int) $targetMonth->format('m');
 
-        $fixedExpenses = $this->fixedExpenseRepository->findAllOrdered();
+        $fixedExpenses = $this->fixedExpenseRepository->findByHouseholdOrdered($household);
 
         $operationsToCreate = $this->planFixedExpenses($fixedExpenses, $account, $year, $month);
 
@@ -64,11 +68,6 @@ final readonly class FixedExpensePlannerService
     {
         if (!$account) {
             throw FixedExpensePlanningException::noMainAccount();
-        }
-
-        $household = $account->getHousehold();
-        if (!$household->isOwnFunds()) {
-            throw FixedExpensePlanningException::mainAccountNotOwn($account->getAccountNumber(), $household->getName());
         }
 
         // Same rule as for operations and transfers: a hidden account takes no new operations.

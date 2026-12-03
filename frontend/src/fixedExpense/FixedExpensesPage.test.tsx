@@ -7,23 +7,31 @@ import i18n from '../i18n'
 import { formatAmount } from '../money'
 import { type Answer, contractorSearch, fakeApi, sentJson } from '../test/fakeApi'
 import { FixedExpensesPage } from './FixedExpensesPage'
+import { OwnFixedExpensesRedirect } from './OwnFixedExpensesRedirect'
 
 type FixedExpense = {
-  id: number; contractorId: number; contractorName: string; day: number; amount: string; currencyCode: string
-  description?: string
+  id: number; householdId: number; contractorId: number; contractorName: string; day: number; amount: string
+  currencyCode: string; description?: string
 }
 
 const NETFLIX: FixedExpense = {
-  id: 7, contractorId: 4, contractorName: 'Netflix', day: 15, amount: '-49.99', currencyCode: 'PLN',
+  id: 7, householdId: 1, contractorId: 4, contractorName: 'Netflix', day: 15, amount: '-49.99', currencyCode: 'PLN',
   description: 'Plan standard',
 }
 
 const CONTRACTORS = [{ id: 4, name: 'Netflix' }]
 
-// The API of the page: the fixed expenses, and the contractors whose name contains the text typed. `answer` replies
-// to anything else (saving, planning, deleting).
+// As in the database: "Matka" is shown as "Mama".
+const HOUSEHOLDS = [{ id: 1, name: 'Nasze', isOwnFunds: true }, { id: 2, name: 'Matka', isOwnFunds: false }]
+
+// The API of the page: the households, the fixed expenses of household 1 (household 2 has none), and the contractors
+// whose name contains the text typed. `answer` replies to anything else (saving, planning, deleting).
 function serve(fixedExpenses: FixedExpense[], answer?: Answer) {
-  return fakeApi({ '/api/fixed_expenses': fixedExpenses }, contractorSearch(CONTRACTORS), answer)
+  return fakeApi({
+    '/api/households': HOUSEHOLDS,
+    '/api/households/1/fixed_expenses': fixedExpenses,
+    '/api/households/2/fixed_expenses': [],
+  }, contractorSearch(CONTRACTORS), answer)
 }
 
 // Where planning leads: the history of the main account.
@@ -31,13 +39,14 @@ function History() {
   return <p>History of account {useParams().id}</p>
 }
 
-function showPage() {
+function showPage(address = '/household/1/fixed-expense') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/fixed-expense']}>
+      <MemoryRouter initialEntries={[address]}>
         <Routes>
-          <Route path="fixed-expense" element={<FixedExpensesPage />} />
+          <Route path="fixed-expense" element={<OwnFixedExpensesRedirect />} />
+          <Route path="household/:id/fixed-expense" element={<FixedExpensesPage />} />
           <Route path="account/:id/operations" element={<History />} />
         </Routes>
       </MemoryRouter>
@@ -62,6 +71,46 @@ async function confirmIn(dialogButton: string) {
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('FixedExpensesPage', () => {
+  it('is headed by the name of its household, with links to the fixed expenses of the others', async () => {
+    serve([NETFLIX])
+    showPage()
+
+    expect(await screen.findByRole('heading', { level: 1 }))
+      .toHaveTextContent(i18n.t('fixed_expense.household_title', { household: 'Nasze' }))
+    const others = screen.getByRole('navigation', { name: i18n.t('fixed_expense.other_households') })
+    expect(within(others).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]))
+      .toEqual([['Mama', '/household/2/fixed-expense']])
+  })
+
+  it('goes over to the fixed expenses of another household', async () => {
+    const user = userEvent.setup()
+    serve([NETFLIX])
+    showPage()
+
+    await user.click(await screen.findByRole('link', { name: 'Mama' }))
+
+    expect(await screen.findByRole('heading', { level: 1 }))
+      .toHaveTextContent(i18n.t('fixed_expense.household_title', { household: 'Mama' }))
+    expect(await screen.findByText(i18n.t('fixed_expense.none_found'))).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Nasze' })).toHaveAttribute('href', '/household/1/fixed-expense')
+  })
+
+  it('shows the page of a missing address for a household that does not exist', async () => {
+    serve([])
+    showPage('/household/9/fixed-expense')
+
+    expect(await screen.findByText(i18n.t('error.not_found_title'))).toBeInTheDocument()
+  })
+
+  it('opens the fixed expenses of the household with our own money at /fixed-expense', async () => {
+    serve([NETFLIX])
+    showPage('/fixed-expense')
+
+    expect(await screen.findByRole('heading', { level: 1 }))
+      .toHaveTextContent(i18n.t('fixed_expense.household_title', { household: 'Nasze' }))
+    expect(await screen.findByRole('cell', { name: 'Netflix' })).toBeInTheDocument()
+  })
+
   it('lists the fixed expenses, each with a link to its edit', async () => {
     serve([NETFLIX])
     showPage()
@@ -82,7 +131,7 @@ describe('FixedExpensesPage', () => {
 
   it('adds one with a contractor from the list, and starts a new, empty form', async () => {
     const user = userEvent.setup()
-    const fetch = serve([], (method, path) => method === 'POST' && path === '/api/fixed_expenses'
+    const fetch = serve([], (method, path) => method === 'POST' && path === '/api/households/1/fixed_expenses'
       ? Response.json(NETFLIX, { status: 201 })
       : undefined)
     showPage()
@@ -103,7 +152,7 @@ describe('FixedExpensesPage', () => {
 
   it('adds one with a new contractor by its name, and no description as null', async () => {
     const user = userEvent.setup()
-    const fetch = serve([], (method, path) => method === 'POST' && path === '/api/fixed_expenses'
+    const fetch = serve([], (method, path) => method === 'POST' && path === '/api/households/1/fixed_expenses'
       ? Response.json({ ...NETFLIX, contractorId: 5, contractorName: 'Spotify' }, { status: 201 })
       : undefined)
     showPage()
@@ -130,11 +179,14 @@ describe('FixedExpensesPage', () => {
 
     expect(screen.getByRole('combobox'))
       .toHaveAccessibleDescription(i18n.t('contractor.required', { ns: 'validators' }))
-    expect(fetch).not.toHaveBeenCalledWith('/api/fixed_expenses', expect.objectContaining({ method: 'POST' }))
+    expect(fetch).not.toHaveBeenCalledWith(
+      '/api/households/1/fixed_expenses',
+      expect.objectContaining({ method: 'POST' }),
+    )
   })
 
   it('plans the next month once confirmed, and opens the history of the main account', async () => {
-    serve([NETFLIX], (method, path) => method === 'POST' && path === '/api/fixed_expenses/plan'
+    serve([NETFLIX], (method, path) => method === 'POST' && path === '/api/households/1/fixed_expenses/plan'
       ? Response.json({ accountId: 1, month: '2026-12', createdCount: 1 }, { status: 200 })
       : undefined)
     showPage()
@@ -151,12 +203,23 @@ describe('FixedExpensesPage', () => {
     await confirmIn('form.cancel')
 
     expect(screen.getByRole('dialog', { hidden: true })).not.toBeVisible()
-    expect(fetch).not.toHaveBeenCalledWith('/api/fixed_expenses/plan', expect.anything())
+    expect(fetch).not.toHaveBeenCalledWith('/api/households/1/fixed_expenses/plan', expect.anything())
+  })
+
+  it('says that the household has no main account to plan on', async () => {
+    serve([NETFLIX], (method, path) => method === 'POST' && path === '/api/households/1/fixed_expenses/plan'
+      ? Response.json({ type: 'urn:finance-app:problem:fixed_expense.plan_no_main_account' }, { status: 409 })
+      : undefined)
+    showPage()
+
+    await confirmIn('app.confirm')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('fixed_expense.plan_no_main_account'))
   })
 
   it('says why the API refused to plan', async () => {
     const params = { contractor: 'Netflix', amount: '-49,99', date: '2026-12-15' }
-    serve([NETFLIX], (method, path) => method === 'POST' && path === '/api/fixed_expenses/plan'
+    serve([NETFLIX], (method, path) => method === 'POST' && path === '/api/households/1/fixed_expenses/plan'
       ? Response.json({ type: 'urn:finance-app:problem:fixed_expense.plan_duplicate', ...params }, { status: 409 })
       : undefined)
     showPage()

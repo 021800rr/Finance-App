@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\Household;
 use App\Repository\AccountRepository;
 use App\Service\FixedExpensePlannerService;
 use App\Tests\DatabaseTestTrait;
@@ -45,8 +46,10 @@ final class FixedExpensePlannerLockTest extends KernelTestCase
     {
         /** @var AccountRepository $accounts */
         $accounts = self::getContainer()->get(AccountRepository::class);
-        $accountId = $accounts->findMain()?->getId();
-        self::assertNotNull($accountId, 'Fixtures must provide a main account.');
+        $household = $this->em()->getRepository(Household::class)->findOneBy(['isOwnFunds' => true]);
+        self::assertNotNull($household, 'Fixtures must provide the own-funds household.');
+        $accountId = $accounts->findMain($household)?->getId();
+        self::assertNotNull($accountId, 'Fixtures must provide a main account of the household.');
         self::assertFalse($this->isLockedForOtherRequests($accountId), 'Nothing should hold the row before planning.');
 
         $listener = new class($this->isLockedForOtherRequests(...), $accountId) {
@@ -68,7 +71,7 @@ final class FixedExpensePlannerLockTest extends KernelTestCase
 
         /** @var FixedExpensePlannerService $planner */
         $planner = self::getContainer()->get(FixedExpensePlannerService::class);
-        $planner->planNextMonth();
+        $planner->planNextMonth($household);
 
         self::assertTrue($listener->lockedDuringWrite);
     }

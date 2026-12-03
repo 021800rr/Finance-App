@@ -59,6 +59,7 @@ final class SummaryApiTest extends WebTestCase
                 'currencyCode' => 'PLN',
                 'accountNumber' => $account->getAccountNumber(),
                 'hidden' => false,
+                'householdId' => $account->getHousehold()->getId(),
                 'householdName' => $account->getHouseholdName(),
                 'isOwnFunds' => true,
                 'isRetirement' => false,

@@ -10,7 +10,9 @@ export const queryKeys = {
   operation: (id: string) => ['operation', id],
   contractors: (text: string) => ['contractors', text],
   search: (phrase: string, page: number) => ['search', phrase, page],
-  fixedExpenses: () => ['fixedExpenses'],
+  households: () => ['households'],
+  // the fixed expenses of one household; 'household' keeps the key apart from a fixed expense with the same id
+  fixedExpenses: (householdId: string) => ['fixedExpenses', 'household', householdId],
   fixedExpense: (id: string) => ['fixedExpenses', id],
   banks: () => ['banks'],
   currencies: () => ['currencies'],
@@ -31,7 +33,7 @@ const STALE_AFTER = {
   operations: [['summary'], ['account'], ['operation'], ['search'], ['contractors']],
   // an account made the main one, hidden or shown: the summary, and the accounts the forms offer
   accounts: [['summary'], ['accounts'], ['account']],
-  // a fixed expense saved or deleted; a save may add a contractor
+  // a fixed expense saved (also moved to another household) or deleted; a save may add a contractor
   fixedExpenses: [['fixedExpenses'], ['contractors']],
   // a rate counts in the summary: the rate column and the PLN totals of the foreign accounts
   rates: [['rates'], ['summary']],
