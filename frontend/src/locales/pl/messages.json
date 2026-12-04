@@ -87,6 +87,7 @@
     "asset": "Aktywo",
     "chart_title": "Wykres cen złota",
     "list_title": "Lista zmian cen",
+    "nbp_ounce": "NBP – 1 oz",
     "none_found": "Brak cen",
     "price_pln": "Cena (PLN)"
   },
@@ -157,6 +158,7 @@
     "chart_title": "Wykres kursów",
     "chart_y_axis": "Kurs CHF (sprzedaż)",
     "list_title": "Lista kursów",
+    "nbp": "NBP",
     "none_found": "Brak kursów",
     "value": "Kurs → PLN"
   },

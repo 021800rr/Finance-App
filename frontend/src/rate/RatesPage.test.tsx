@@ -32,14 +32,16 @@ const rate = (id: number, bankId: number, rateDate: string, rateToPln: string): 
   { id, bankId, currencyCode: 'CHF', rateDate, rateToPln }
 )
 
-// The API of the page: the banks, accounts and currencies, and the same rates for the chart and the list.
-function serve(rates: Rate[], answer?: Answer) {
+// The API of the page: the banks, accounts and currencies, the same rates for the chart and the list, and no NBP
+// rates unless given.
+function serve(rates: Rate[], answer?: Answer, nbpRates: { rateDate: string; bid: string }[] = []) {
   return fakeApi({
     '/api/banks': BANKS,
     '/api/accounts': ACCOUNTS,
     '/api/currencies': [{ code: 'CHF' }, { code: 'EUR' }, { code: 'PLN' }],
     '/api/currency_exchange_rates/recent': rates,
     '/api/currency_exchange_rates/chart': rates,
+    '/api/nbp_chf_rates/chart': nbpRates,
   }, answer)
 }
 
@@ -70,6 +72,35 @@ describe('RatesPage', () => {
         ['Bank CHF', 'CHF', '2026-11-10', formatAmount('4.5590')],
         ['#9', 'CHF', '2026-11-09', formatAmount('4.6012')],
       ])
+  })
+
+  it('draws the buying rate of NBP after the banks', async () => {
+    serve([rate(5, 1, '2026-12-03', '4.7000')], undefined, [
+      { rateDate: '2026-12-02', bid: '4.7794' },
+      { rateDate: '2026-12-03', bid: '4.7461' },
+    ])
+    showPage()
+
+    const chart = await screen.findByRole('list', { name: 'chart' })
+    await waitFor(() => {
+      expect(within(chart).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+        'Bank CHF: {"2026-12-03":"4.7000"}',
+        'NBP: {"2026-12-02":"4.7794","2026-12-03":"4.7461"} grey reference',
+      ])
+    })
+  })
+
+  it('draws the banks alone when the NBP rates cannot be read', async () => {
+    const nbpFails: Answer = (method, path) => method === 'GET' && path === '/api/nbp_chf_rates/chart'
+      ? Response.json({}, { status: 500 })
+      : undefined
+    serve([rate(5, 1, '2026-12-03', '4.7000')], nbpFails)
+    showPage()
+
+    const chart = await screen.findByRole('list', { name: 'chart' })
+    expect(within(chart).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      'Bank CHF: {"2026-12-03":"4.7000"}',
+    ])
   })
 
   it('says there are no rates yet, in the chart and in the list', async () => {

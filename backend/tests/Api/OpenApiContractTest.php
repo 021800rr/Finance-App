@@ -36,6 +36,10 @@ final class OpenApiContractTest extends WebTestCase
         yield 'fixed expense plan' => ['FixedExpensePlan', ['accountId', 'month', 'createdCount']];
         yield 'gold asset' => ['GoldAsset', ['id', 'formId', 'formName', 'description', 'ounces']];
         yield 'gold price' => ['GoldPrice', ['id', 'goldAssetId', 'priceDate', 'pricePln', 'currencyCode']];
+        yield 'NBP gold price' => ['NbpGoldPrice', ['priceDate', 'pricePerOunce']];
+        yield 'fill of the NBP gold prices' => ['NbpGoldPriceSync', ['status', 'addedCount']];
+        yield 'NBP buying rate of CHF' => ['NbpChfRate', ['rateDate', 'bid']];
+        yield 'fill of the NBP buying rates of CHF' => ['NbpChfRateSync', ['status', 'addedCount']];
         yield 'exchange rate' => ['CurrencyExchangeRate', ['id', 'bankId', 'currencyCode', 'rateDate', 'rateToPln']];
         yield 'contractor' => ['Contractor', ['id', 'name']];
         yield 'account operation' => [

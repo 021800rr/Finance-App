@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import { LoginForm } from './auth/LoginForm'
 import { Layout } from './layout/Layout'
+import { useNbpSync } from './nbp/useNbpSync'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SummaryPage } from './summary/SummaryPage'
 
@@ -37,6 +38,9 @@ const GoldPricesPage = lazyPage(() => import('./goldPrice/GoldPricesPage'), 'Gol
 function App() {
   const { t } = useTranslation()
   const { checking, email } = useAuth()
+  // Once logged in, the copies of NBP data (the gold prices, the buying rate of CHF) are brought up to date in the
+  // background.
+  useNbpSync(!checking && email !== null)
 
   if (checking) {
     return <p className="p-8 text-center text-slate-500 dark:text-slate-400">{t('app.checking_login')}</p>

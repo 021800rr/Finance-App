@@ -1,11 +1,13 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { nbpReferenceLine } from '../nbp/referenceLine'
 import { type AccountChoice, useAccounts } from '../operation/operationApi'
 import { Card } from '../ui/Card'
 import { Note } from '../ui/Feedback'
 import { LineChart } from '../ui/LineChart'
 import { QueryResult } from '../ui/QueryResult'
 import { toSeries } from '../ui/series'
+import { useChartNbpChfRates } from './nbpChfRateApi'
 import { RateForm } from './RateForm'
 import { type Bank, useBanks, useChartRates, useCreateRate, useCurrencies, useRecentRates } from './rateApi'
 import { RatesTable } from './RatesTable'
@@ -56,13 +58,19 @@ function Rates({ banks }: { banks: Bank[] }) {
 function RatesChart({ bankNames }: { bankNames: Map<number, string> }) {
   const { t } = useTranslation()
   const rates = useChartRates()
-  // One line per bank. Memoized: the chart is drawn anew whenever its lines change.
-  const series = React.useMemo(() => toSeries(rates.data ?? [], {
-    line: (rate) => rate.bankId,
-    label: (bankId) => bankNames.get(bankId) ?? `#${bankId}`,
-    date: (rate) => rate.rateDate,
-    value: (rate) => rate.rateToPln,
-  }), [rates.data, bankNames])
+  // Not waited for: without the NBP rates (none yet, or not read) the chart shows the banks alone.
+  const nbpRates = useChartNbpChfRates()
+  const nbpLabel = t('rate.nbp')
+  // One line per bank, then the buying rate of NBP. Memoized: the chart is drawn anew whenever its lines change.
+  const series = React.useMemo(() => [
+    ...toSeries(rates.data ?? [], {
+      line: (rate) => rate.bankId,
+      label: (bankId) => bankNames.get(bankId) ?? `#${bankId}`,
+      date: (rate) => rate.rateDate,
+      value: (rate) => rate.rateToPln,
+    }),
+    ...nbpReferenceLine(nbpLabel, nbpRates.data ?? [], { date: (rate) => rate.rateDate, value: (rate) => rate.bid }),
+  ], [rates.data, nbpRates.data, bankNames, nbpLabel])
 
   return (
     <QueryResult query={rates} failure={t('app.rates_load_failed')}>

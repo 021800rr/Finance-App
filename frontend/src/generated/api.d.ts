@@ -736,6 +736,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nbp_chf_rates/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retrieves the NBP buying rates of CHF for the chart.
+         * @description Every day of the local copy of the NBP buying rate of CHF, oldest first, no limit or pagination. NBP publishes a rate on working days only. The copy is filled by POST /api/nbp_chf_rates/sync.
+         */
+        get: operations["api_nbp_chf_rateschart_get_collection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/nbp_chf_rates/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creates a NbpChfRateSync resource.
+         * @description Fetches from NBP (table C, the buying rate "bid") the rates of CHF of every day from the day after the newest stored one (at first 2026-01-24) to yesterday and stores them. Takes no request body. Only one request fills the copy at a time: another one answers "in_progress" at once, without fetching anything.
+         */
+        post: operations["api_nbp_chf_ratessync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/nbp_gold_prices/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retrieves the NBP gold prices for the chart.
+         * @description Every day of the local copy of the NBP gold prices, oldest first, no limit or pagination. NBP publishes a price on working days only. The copy is filled by POST /api/nbp_gold_prices/sync.
+         */
+        get: operations["api_nbp_gold_priceschart_get_collection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/nbp_gold_prices/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creates a NbpGoldPriceSync resource.
+         * @description Fetches from NBP the gold prices of every day from the day after the newest stored one (at first 2026-03-22) to yesterday and stores them. Takes no request body. Only one request fills the copy at a time: another one answers "in_progress" at once, without fetching anything.
+         */
+        post: operations["api_nbp_gold_pricessync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/summary": {
         parameters: {
             query?: never;
@@ -1466,6 +1546,60 @@ export interface components {
              * @example user@example.com
              */
             email: string;
+        };
+        /** @description The NBP buying rate of CHF of a day (table C, "bid"), in PLN for 1 CHF. */
+        NbpChfRate: {
+            /**
+             * @description Rate date, format YYYY-MM-DD.
+             * @example 2026-12-03
+             */
+            rateDate: string;
+            /**
+             * @description The buying rate: PLN for 1 CHF, as a decimal string with 4 decimal places.
+             * @example 4.7461
+             */
+            bid: string;
+        };
+        /** @description Fetches from NBP (table C, the buying rate "bid") the rates of CHF of every day from the day after the newest stored one (at first 2026-01-24) to yesterday and stores them. Takes no request body. Only one request fills the copy at a time: another one answers "in_progress" at once, without fetching anything. */
+        NbpChfRateSync: {
+            /**
+             * @description How it ended: "updated" (new days were stored), "up_to_date" (the copy already ended yesterday, or NBP had nothing newer) or "in_progress" (nothing was done: another request is filling the copy at this moment).
+             * @example updated
+             * @enum {string}
+             */
+            status: "updated" | "up_to_date" | "in_progress";
+            /**
+             * @description Number of rates stored; 0 unless the status is "updated".
+             * @example 3
+             */
+            addedCount: number;
+        };
+        /** @description The NBP gold price of a day, as the value of one troy ounce of fine gold in PLN. */
+        NbpGoldPrice: {
+            /**
+             * @description Price date, format YYYY-MM-DD.
+             * @example 2026-11-02
+             */
+            priceDate: string;
+            /**
+             * @description Value of one troy ounce (31.1034768 g) of fine gold in PLN as a decimal string: the NBP price of a gram times the grams of an ounce, rounded half up to the grosz.
+             * @example 15934.12
+             */
+            pricePerOunce: string;
+        };
+        /** @description Fetches from NBP the gold prices of every day from the day after the newest stored one (at first 2026-03-22) to yesterday and stores them. Takes no request body. Only one request fills the copy at a time: another one answers "in_progress" at once, without fetching anything. */
+        NbpGoldPriceSync: {
+            /**
+             * @description How it ended: "updated" (new days were stored), "up_to_date" (the copy already ended yesterday, or NBP had nothing newer) or "in_progress" (nothing was done: another request is filling the copy at this moment).
+             * @example updated
+             * @enum {string}
+             */
+            status: "updated" | "up_to_date" | "in_progress";
+            /**
+             * @description Number of prices stored; 0 unless the status is "updated".
+             * @example 3
+             */
+            addedCount: number;
         };
         /** @description Financial summary across all accounts. By default hidden accounts are excluded from both the accounts list and all totals, mirroring the web app's "Show hidden" toggle. Pass ?showHidden=true to include them. An account row in another currency carries "rate": the bank's latest stored rate to PLN; a PLN account and one whose bank has no rate stored (see "missingRate") have none. "isMain" marks the main account of a household (the ★ in the web app); each household has at most one, and "householdId" says whose it is. "byType", "retirementBalance" and "retirementBalanceWithGold" cover only own-funds accounts; "byHousehold" splits the totals of all accounts (and our gold) by household. */
         Summary: {
@@ -6542,6 +6676,394 @@ export interface operations {
                         type?: string;
                     };
                 };
+            };
+        };
+    };
+    api_nbp_chf_rateschart_get_collection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description NbpChfRate collection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbpChfRate"][];
+                };
+            };
+            /** @description Not modified: If-None-Match names the entity tag (ETag) of the current representation, so the client's copy is still current. No content (RFC 9110, section 13.1.2). */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
+            401: {
+                headers: {
+                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 401
+                         * @constant
+                         */
+                        status?: 401;
+                        /** @example urn:finance-app:problem:auth.token_missing */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 403
+                         * @constant
+                         */
+                        status?: 403;
+                        /** @example urn:finance-app:problem:http.forbidden */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 412
+                         * @constant
+                         */
+                        status?: 412;
+                        /** @example urn:finance-app:problem:http.precondition_failed */
+                        type?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_nbp_chf_ratessync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description NbpChfRateSync resource created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbpChfRateSync"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 400
+                         * @constant
+                         */
+                        status?: 400;
+                        /** @example urn:finance-app:problem:http.bad_request */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
+            401: {
+                headers: {
+                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 401
+                         * @constant
+                         */
+                        status?: 401;
+                        /** @example urn:finance-app:problem:auth.token_missing */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 403
+                         * @constant
+                         */
+                        status?: 403;
+                        /** @example urn:finance-app:problem:http.forbidden */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 412
+                         * @constant
+                         */
+                        status?: 412;
+                        /** @example urn:finance-app:problem:http.precondition_failed */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description An error occurred */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ConstraintViolation"] & {
+                        /**
+                         * @example 422
+                         * @constant
+                         */
+                        status?: 422;
+                        /** @example urn:finance-app:problem:validation.failed */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description NBP did not give the rates: no connection, an error or an unexpected answer (type http.bad_gateway). The rates stored before stay; the next request goes on from there. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_nbp_gold_priceschart_get_collection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description NbpGoldPrice collection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbpGoldPrice"][];
+                };
+            };
+            /** @description Not modified: If-None-Match names the entity tag (ETag) of the current representation, so the client's copy is still current. No content (RFC 9110, section 13.1.2). */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
+            401: {
+                headers: {
+                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 401
+                         * @constant
+                         */
+                        status?: 401;
+                        /** @example urn:finance-app:problem:auth.token_missing */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 403
+                         * @constant
+                         */
+                        status?: 403;
+                        /** @example urn:finance-app:problem:http.forbidden */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 412
+                         * @constant
+                         */
+                        status?: 412;
+                        /** @example urn:finance-app:problem:http.precondition_failed */
+                        type?: string;
+                    };
+                };
+            };
+        };
+    };
+    api_nbp_gold_pricessync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description NbpGoldPriceSync resource created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbpGoldPriceSync"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 400
+                         * @constant
+                         */
+                        status?: 400;
+                        /** @example urn:finance-app:problem:http.bad_request */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description The JWT token is missing, invalid or expired (type auth.token_missing, auth.token_invalid or auth.token_expired). */
+            401: {
+                headers: {
+                    /** @description "Bearer" without a token, 'Bearer error="invalid_token"' with a refused one (RFC 6750). */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 401
+                         * @constant
+                         */
+                        status?: 401;
+                        /** @example urn:finance-app:problem:auth.token_missing */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 403
+                         * @constant
+                         */
+                        status?: 403;
+                        /** @example urn:finance-app:problem:http.forbidden */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Precondition failed, nothing was done: If-Match does not name the entity tag (ETag) of the current representation, or If-None-Match does (any method but GET and HEAD) (type http.precondition_failed; RFC 9110, sections 13.1.1 and 13.1.2). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Error"] & {
+                        /**
+                         * @example 412
+                         * @constant
+                         */
+                        status?: 412;
+                        /** @example urn:finance-app:problem:http.precondition_failed */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description An error occurred */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ConstraintViolation"] & {
+                        /**
+                         * @example 422
+                         * @constant
+                         */
+                        status?: 422;
+                        /** @example urn:finance-app:problem:validation.failed */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description NBP did not give the prices: no connection, an error or an unexpected answer (type http.bad_gateway). The prices stored before stay; the next request goes on from there. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

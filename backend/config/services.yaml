@@ -41,6 +41,21 @@ services:
     App\Security\LoginRateLimiter:
         arguments: [ '@app.login_rate_limiter.symfony' ]
 
+    # Only one request at a time fills a copy of NBP data (NbpCopySync). A PostgreSQL advisory lock on the
+    # application's own connection: every request runs in its own PHP process, so the lock must live in the database,
+    # and PostgreSQL releases it by itself when the connection closes, e.g. when PHP dies mid-work.
+    # Framework's "lock" option would turn a DBAL connection into a table-based store instead, hence a service.
+    app.nbp.lock_factory:
+        class: Symfony\Component\Lock\LockFactory
+        arguments:
+            - !service
+                class: Symfony\Component\Lock\Store\DoctrineDbalPostgreSqlStore
+                arguments: [ '@doctrine.dbal.default_connection' ]
+
+    App\Service\Nbp\NbpCopySync:
+        arguments:
+            $lockFactory: '@app.nbp.lock_factory'
+
     App\Serializer\ExpectedTypeViolationFactory:
         decorates: 'api_platform.state.denormalization_violation_factory'
         arguments: [ '@.inner' ]

@@ -21,6 +21,8 @@ const queries = {
   goldAsset: queryKeys.goldAsset('1'),
   goldPrices: queryKeys.chartGoldPrices(),
   recentGoldPrices: queryKeys.recentGoldPrices(),
+  nbpGoldPrices: queryKeys.chartNbpGoldPrices(),
+  nbpChfRates: queryKeys.chartNbpChfRates(),
   banks: queryKeys.banks(),
 }
 
@@ -30,6 +32,8 @@ const affected: Record<Change, string[]> = {
   fixedExpenses: ['fixedExpenses', 'fixedExpense', 'contractors'],
   rates: ['rates', 'recentRates', 'summary'],
   gold: ['goldAssets', 'goldAsset', 'goldPrices', 'recentGoldPrices', 'summary'],
+  nbpGoldPrices: ['nbpGoldPrices'],
+  nbpChfRates: ['nbpChfRates'],
 }
 
 describe('cache invalidation after mutations', () => {

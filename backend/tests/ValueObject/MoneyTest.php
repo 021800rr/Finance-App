@@ -104,6 +104,23 @@ final class MoneyTest extends TestCase
         self::assertSame(-41234, $result->getMinorUnits());
     }
 
+    public function testMultiplyByADecimalFactorKeepsTheCurrencyAndScale(): void
+    {
+        // The NBP price of a gram, 475.33 PLN, times the grams of a troy ounce: 14784.415627344 PLN.
+        $result = Money::fromMinorUnits(47533, 'PLN')->multiply('31.1034768', 7);
+
+        self::assertSame('14784.42', $result->toDecimalString());
+        self::assertSame('PLN', $result->getCurrencyCode());
+    }
+
+    public function testMultiplyRoundsHalfAwayFromZero(): void
+    {
+        // 0.05 * 0.1 = 0.005 -> 0.01; 0.05 * 0.09 = 0.0045 -> 0.00; the same away from zero below it.
+        self::assertSame(1, Money::fromMinorUnits(5, 'PLN')->multiply('0.1', 1)->getMinorUnits());
+        self::assertSame(0, Money::fromMinorUnits(5, 'PLN')->multiply('0.09', 2)->getMinorUnits());
+        self::assertSame(-1, Money::fromMinorUnits(-5, 'PLN')->multiply('0.1', 1)->getMinorUnits());
+    }
+
     public function testIsPositiveAndIsZero(): void
     {
         self::assertTrue(Money::fromMinorUnits(1, 'PLN')->isPositive());

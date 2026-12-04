@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { type GoldAsset, useGoldAssets } from '../goldAsset/goldAssetApi'
+import { nbpReferenceLine } from '../nbp/referenceLine'
 import { Card } from '../ui/Card'
 import { Note } from '../ui/Feedback'
 import { LineChart } from '../ui/LineChart'
@@ -9,6 +10,7 @@ import { toSeries } from '../ui/series'
 import { GoldPriceForm } from './GoldPriceForm'
 import { useChartGoldPrices, useCreateGoldPrice, useRecentGoldPrices } from './goldPriceApi'
 import { GoldPricesTable } from './GoldPricesTable'
+import { useChartNbpGoldPrices } from './nbpGoldPriceApi'
 
 // The colours of the assets' lines, as in the web app (assets/js/gold-prices-chart.js).
 const COLORS = [
@@ -56,13 +58,23 @@ function GoldPrices({ assets }: { assets: GoldAsset[] }) {
 function PricesChart({ assetNames }: { assetNames: Map<number, string> }) {
   const { t } = useTranslation()
   const prices = useChartGoldPrices()
-  // One line per asset. Memoized: the chart is drawn anew whenever its lines change.
-  const series = React.useMemo(() => toSeries(prices.data ?? [], {
-    line: (price) => price.goldAssetId,
-    label: (assetId) => assetNames.get(assetId) ?? `#${assetId}`,
-    date: (price) => price.priceDate,
-    value: (price) => price.pricePln,
-  }), [prices.data, assetNames])
+  // Not waited for: without the NBP prices (none yet, or not read) the chart shows the assets alone.
+  const nbpPrices = useChartNbpGoldPrices()
+  const nbpLabel = t('gold_price.nbp_ounce')
+  // One line per asset, then the value of one ounce at the NBP price. Memoized: the chart is drawn anew whenever its
+  // lines change.
+  const series = React.useMemo(() => [
+    ...toSeries(prices.data ?? [], {
+      line: (price) => price.goldAssetId,
+      label: (assetId) => assetNames.get(assetId) ?? `#${assetId}`,
+      date: (price) => price.priceDate,
+      value: (price) => price.pricePln,
+    }),
+    ...nbpReferenceLine(nbpLabel, nbpPrices.data ?? [], {
+      date: (price) => price.priceDate,
+      value: (price) => price.pricePerOunce,
+    }),
+  ], [prices.data, nbpPrices.data, assetNames, nbpLabel])
 
   return (
     <QueryResult query={prices} failure={t('app.gold_prices_load_failed')}>

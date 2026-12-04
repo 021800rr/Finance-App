@@ -1,0 +1,5 @@
+# The answers of every HTTP request in the tests (framework.http_client.mock_response_factory). Public, so a test
+# can queue answers and read the requested URLs.
+services:
+    App\Tests\Util\MockNbpResponses:
+        public: true

@@ -11,8 +11,22 @@ framework:
     serializer:
         enabled: true
 
+    http_client:
+        scoped_clients:
+            # The NBP API (NbpApi): gold prices and table C. Autowired as HttpClientInterface $nbpClient.
+            nbp.client:
+                base_uri: 'https://api.nbp.pl'
+                headers:
+                    Accept: 'application/json'
+                # NBP answers in well under a second; a hanging request must not hold the lock of the copy for long.
+                timeout: 10
+                max_duration: 30
+
 when@test:
     framework:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+        # The tests never reach NBP: every request goes to MockNbpResponses, which answers what a test queued.
+        http_client:
+            mock_response_factory: App\Tests\Util\MockNbpResponses

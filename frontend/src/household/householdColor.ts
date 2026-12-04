@@ -8,5 +8,6 @@ const PALETTE = [
 ] as const
 
 export function householdColor(householdId: number): string {
-  return PALETTE[householdId % PALETTE.length] ?? PALETTE[0]
+  // an id is positive, so the remainder is always an index of the palette
+  return PALETTE[householdId % PALETTE.length]!
 }

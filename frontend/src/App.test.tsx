@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -25,23 +25,54 @@ const PAGES: [string, string][] = [
   ['/no-such-page', 'error.not_found_title'],
 ]
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+function showApp(address: string, email: string | null = 'user@example.com') {
+  const fetch = vi.fn(() => Promise.resolve(new Response('{}', { status: 500 })))
+  vi.stubGlobal('fetch', fetch)
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AuthContext value={{ checking: false, email, login: () => Promise.resolve(null),
+        logout: () => Promise.resolve() }}>
+        <MemoryRouter initialEntries={[address]}>
+          <App />
+        </MemoryRouter>
+      </AuthContext>
+    </QueryClientProvider>,
+  )
+
+  return fetch
+}
+
+const NBP_SYNCS = ['/api/nbp_gold_prices/sync', '/api/nbp_chf_rates/sync']
 
 describe('App', () => {
   it.each(PAGES)('shows the page of %s', async (address, text) => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 500 }))))
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <AuthContext value={{ checking: false, email: 'user@example.com', login: () => Promise.resolve(null),
-          logout: () => Promise.resolve() }}>
-          <MemoryRouter initialEntries={[address]}>
-            <App />
-          </MemoryRouter>
-        </AuthContext>
-      </QueryClientProvider>,
-    )
+    showApp(address)
 
     expect((await screen.findAllByText(i18n.t(text), {}, { timeout: 4000 })).length).toBeGreaterThan(0)
     expect(screen.queryByText(i18n.t('app.page_failed_title'))).toBeNull()
+  })
+
+  it('brings the copies of NBP data up to date once logged in', async () => {
+    const fetch = showApp('/')
+
+    await waitFor(() => {
+      for (const path of NBP_SYNCS) {
+        expect(fetch).toHaveBeenCalledWith(path, expect.objectContaining({ method: 'POST' }))
+      }
+    })
+  })
+
+  it('asks nothing of NBP before the login', () => {
+    const fetch = showApp('/', null)
+
+    expect(screen.getByLabelText(i18n.t('login.email'))).toBeInTheDocument()
+    for (const path of NBP_SYNCS) {
+      expect(fetch).not.toHaveBeenCalledWith(path, expect.anything())
+    }
   })
 })

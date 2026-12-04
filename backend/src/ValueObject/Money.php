@@ -98,6 +98,18 @@ final readonly class Money
     }
 
     /**
+     * Multiplies the amount by a decimal factor given at its own scale, e.g. the price of a gram times the grams of an
+     * ounce ("31.1034768", scale 7), rounding half away from zero to the scale of the amount. The currency stays.
+     */
+    public function multiply(string $factorDecimal, int $factorScale): self
+    {
+        $factor = self::parseSignedDecimalToMinorUnits($factorDecimal, $factorScale);
+        $product = self::divideRoundingHalfUp($this->minorUnits * $factor, 10 ** $factorScale);
+
+        return new self($product, $this->currencyCode, $this->scale);
+    }
+
+    /**
      * Integer division with round-half-away-from-zero, unlike intdiv(), which always truncates
      * towards zero. Keeps rounding consistent with DecimalParsingTrait::roundToMinorUnits().
      */

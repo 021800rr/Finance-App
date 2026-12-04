@@ -10,8 +10,11 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, Legend)
 // The dates and the numbers of the chart in Polish, whatever the language of the browser.
 const LOCALE = 'pl-PL'
 
-// One line of a chart: its name and its values by date, as the API sends them: { '2026-11-05': '4.5590' }.
-export type Series = { label: string; values: Record<string, string> }
+// One line of a chart: its name and its values by date, as the API sends them: { '2026-11-05': '4.5590' }. A line
+// may have a colour of its own instead of the next one of `colors`. A reference line (e.g. the NBP price next to the
+// prices of the assets) is only drawn, dashed: the cursor does not stop at its dates and its values stay out of the box
+// under the chart.
+export type Series = { label: string; values: Record<string, string>; color?: string; reference?: boolean }
 
 type Props = {
   // pass it memoized (useMemo): every new array draws the chart anew
@@ -35,11 +38,12 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
     // colours of their own (slate-400, faint white lines); otherwise Chart.js keeps its defaults.
     const text = dark ? 'rgb(148, 163, 184)' : undefined
     const grid = dark ? 'rgba(255, 255, 255, 0.1)' : undefined
-    // Every date of every series once, oldest first, and its place on the axis (local midnight).
-    const dates = [...new Set(series.flatMap((line) => Object.keys(line.values)))]
-      .filter((date) => dateFromValue(date) !== undefined)
-      .sort()
+    // Every date of every series once, oldest first, and its place on the axis (local midnight): the axis spans them
+    // all. The cursor stops only at the dates of the lines that are not reference lines.
+    const dates = datesOf(series)
     const timestamps = dates.map(timestampOf)
+    const hoverDates = datesOf(series.filter((line) => line.reference !== true))
+    const hoverTimestamps = hoverDates.map(timestampOf)
     const tickFormat = new Intl.DateTimeFormat(LOCALE, { year: '2-digit', month: '2-digit', day: '2-digit' })
 
     // The vertical line at the date nearest to the cursor; it tells the page which date that is.
@@ -54,11 +58,11 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
         const value = inChartArea && event.type !== 'mouseout' && event.x !== null
           ? axis.getValueForPixel(event.x)
           : undefined
-        const index = value === undefined ? -1 : nearestIndex(timestamps, value)
-        const x = index === -1 ? null : axis.getPixelForValue(timestamps[index]!)
+        const index = value === undefined ? -1 : nearestIndex(hoverTimestamps, value)
+        const x = index === -1 ? null : axis.getPixelForValue(hoverTimestamps[index]!)
         if (x !== hoverX) {
           hoverX = x
-          setHovered(index === -1 ? null : dates[index] ?? null)
+          setHovered(index === -1 ? null : hoverDates[index] ?? null)
           chart.draw()
         }
       },
@@ -82,7 +86,7 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
       type: 'line',
       data: {
         datasets: series.map((line, index) => {
-          const color = colors[index % colors.length] ?? 'rgb(75, 192, 192)'
+          const color = colorOf(line, index, colors)
 
           return {
             label: line.label,
@@ -93,6 +97,7 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
             backgroundColor: color.replace('rgb', 'rgba').replace(')', ', 0.1)'),
             tension: 0.1,
             spanGaps: true,
+            borderDash: line.reference === true ? [6, 4] : [],
             // the thinnest line, without the circles of the points, also under the cursor
             borderWidth: 1,
             pointRadius: 0,
@@ -168,14 +173,15 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
           {hoveredDate === undefined ? '\u00a0' : dateFormat.format(hoveredDate)}
         </div>
         {series.map((line, index) => {
-          const value = hovered === null ? undefined : line.values[hovered]
+          // a reference line is only drawn
+          const value = hovered === null || line.reference === true ? undefined : line.values[hovered]
           if (value === undefined) {
             return null
           }
 
           return (
             <div key={index} className="flex items-center gap-2">
-              <span className="inline-block size-2 rounded-full" style={{ background: colors[index % colors.length] }} />
+              <span className="inline-block size-2 rounded-full" style={{ background: colorOf(line, index, colors) }} />
               {line.label}: {formatAmount(value)}
             </div>
           )
@@ -183,6 +189,17 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
       </div>
     </div>
   )
+}
+
+// Every date of the lines once, oldest first; a text that is not a day is left out.
+function datesOf(series: Series[]): string[] {
+  return [...new Set(series.flatMap((line) => Object.keys(line.values)))]
+    .filter((date) => dateFromValue(date) !== undefined)
+    .sort()
+}
+
+function colorOf(line: Series, index: number, colors: string[]): string {
+  return line.color ?? colors[index % colors.length] ?? 'rgb(75, 192, 192)'
 }
 
 function timestampOf(date: string): number {

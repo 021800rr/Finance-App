@@ -31,6 +31,7 @@ help:
 	@echo "  make migrate         - run the migrations"
 	@echo "  make db-reset        - drop + create + migrate"
 	@echo "  make fixtures        - load the fixtures"
+	@echo "  make demo-data       - replace the CHF rates and gold prices with demo data that follows NBP (dev)"
 	@echo ""
 	@echo "  make user            - create default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)"
 	@echo "  make token           - generate a JWT for the API for default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)"
@@ -109,6 +110,9 @@ db-reset:
 fixtures:
 	$(PHP) php bin/console doctrine:fixtures:load --no-interaction
 
+demo-data:
+	$(PHP) php bin/console app:demo-data
+
 user:
 	$(PHP) php bin/console app:create-user '$(APP_USER_EMAIL)' '$(APP_USER_PASSWORD)'
 
@@ -174,3 +178,4 @@ symfony:
 	$(MAKE) test       # full test suite (phpunit, phpstan, php-cs-fixer) on a clean database
 	$(MAKE) user       # create default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)
 	$(MAKE) token      # generate a JWT for the API for default user $(APP_USER_EMAIL)/$(APP_USER_PASSWORD)
+	$(MAKE) demo-data  # replace the CHF rates and gold prices with demo data that follows NBP

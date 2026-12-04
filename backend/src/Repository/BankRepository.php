@@ -31,6 +31,27 @@ final class BankRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * The banks with a visible account in the currency, by id.
+     *
+     * @return list<Bank>
+     */
+    public function findWithVisibleAccountIn(string $currencyCode): array
+    {
+        /** @var list<Bank> $banks */
+        $banks = $this->createQueryBuilder('b')
+            ->join('b.accounts', 'a')
+            ->where('a.hidden = false')
+            ->andWhere('IDENTITY(a.currency) = :currency')
+            ->setParameter('currency', $currencyCode)
+            ->distinct()
+            ->orderBy('b.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $banks;
+    }
+
     private function createWithVisibleForeignCurrencyAccountQueryBuilder(): QueryBuilder
     {
         return $this->createQueryBuilder('b')

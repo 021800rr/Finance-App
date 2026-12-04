@@ -1,4 +1,4 @@
-import { type QueryKey, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, type QueryKey, useQueryClient } from '@tanstack/react-query'
 
 // The keys of everything read from the API, in one place. A key is a list: its first word names the kind of data,
 // the rest picks one piece of it. TanStack Query keeps one copy per key.
@@ -23,6 +23,8 @@ export const queryKeys = {
   goldAsset: (id: string) => ['goldAssets', id],
   recentGoldPrices: () => ['goldPrices', 'recent'],
   chartGoldPrices: () => ['goldPrices', 'chart'],
+  chartNbpGoldPrices: () => ['nbpGoldPrices', 'chart'],
+  chartNbpChfRates: () => ['nbpChfRates', 'chart'],
 } satisfies Record<string, (...args: never[]) => QueryKey>
 
 // What a change on the API makes stale, as the beginnings of the keys to read again: ['account'] reaches every key
@@ -39,6 +41,10 @@ const STALE_AFTER = {
   rates: [['rates'], ['summary']],
   // a gold asset or price counts in the summary (gold); deleting an asset deletes its prices
   gold: [['goldAssets'], ['goldPrices'], ['summary']],
+  // new days in the copy of the NBP gold prices: the reference line of the gold chart
+  nbpGoldPrices: [['nbpGoldPrices']],
+  // new days in the copy of the NBP buying rate of CHF: the reference line of the chart of the rates
+  nbpChfRates: [['nbpChfRates']],
 } satisfies Record<string, QueryKey[]>
 
 export type Change = keyof typeof STALE_AFTER
@@ -51,7 +57,10 @@ export type Change = keyof typeof STALE_AFTER
 export function useInvalidate(): (change: Change) => Promise<void> {
   const queryClient = useQueryClient()
 
-  return async (change) => {
-    await Promise.all(STALE_AFTER[change].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-  }
+  return (change) => invalidateAfter(queryClient, change)
+}
+
+// The same outside a component's render, with the query client at hand.
+export async function invalidateAfter(queryClient: QueryClient, change: Change): Promise<void> {
+  await Promise.all(STALE_AFTER[change].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }

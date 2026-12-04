@@ -100,6 +100,41 @@ describe('LineChart', () => {
     expect(xAxis()).toMatchObject({ min: at('2026-11-03'), max: at('2026-11-05') })
   })
 
+  it('only draws a reference line: dashed, in its own colour, never followed by the cursor nor in the box', () => {
+    const nbp = { '2026-11-01': '4.6000', '2026-11-04': '4.6100', '2026-11-05': '4.6150', '2026-11-08': '4.6200' }
+    showChart([SERIES[0]!, { label: 'NBP', values: nbp, color: 'rgb(9, 9, 9)', reference: true }])
+
+    expect(lastChart().config.data.datasets).toEqual([
+      expect.objectContaining({ label: 'Bank A', borderColor: 'rgb(1, 2, 3)', borderDash: [] }),
+      expect.objectContaining({
+        label: 'NBP', borderColor: 'rgb(9, 9, 9)', backgroundColor: 'rgba(9, 9, 9, 0.1)', borderDash: [6, 4],
+      }),
+    ])
+    // the axis spans the reference line too
+    expect(xAxis()).toMatchObject({ min: at('2026-11-01'), max: at('2026-11-08') })
+
+    // at a date of NBP alone the cursor goes to the nearest date of Bank A, and the box shows Bank A only, also where
+    // NBP has a value that day
+    const chart = fakeChart()
+    chart.moveTo(at('2026-11-08'))
+
+    expect(screen.getByText('05.11.2026')).toBeInTheDocument()
+    expect(screen.getByText(`Bank A: ${formatAmount('4.5590')}`)).toBeInTheDocument()
+    expect(screen.queryByText(`NBP: ${formatAmount('4.6150')}`)).not.toBeInTheDocument()
+    chart.draw()
+    expect(chart.ctx.moveTo).toHaveBeenCalledWith(at('2026-11-05'), 10)
+  })
+
+  it('follows no cursor when there is only a reference line', () => {
+    showChart([{ label: 'NBP', values: { '2026-11-04': '4.6100' }, reference: true }])
+    const chart = fakeChart()
+
+    chart.moveTo(at('2026-11-04'))
+
+    expect(chart.chart.draw).not.toHaveBeenCalled()
+    expect(screen.queryByText('04.11.2026')).not.toBeInTheDocument()
+  })
+
   it('labels the dates of the data, in Polish', () => {
     showChart()
     const axis = { ticks: [] as { value: number }[] }

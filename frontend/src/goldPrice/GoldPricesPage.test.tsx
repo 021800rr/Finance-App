@@ -21,10 +21,11 @@ const price = (id: number, goldAssetId: number, priceDate: string, pricePln: str
   { id, goldAssetId, priceDate, pricePln, currencyCode: 'PLN' }
 )
 
-// The API of the page: the assets, and the same prices for the chart and the list.
-function serve(prices: Price[], answer?: Answer) {
+// The API of the page: the assets, the same prices for the chart and the list, and no NBP prices unless given.
+function serve(prices: Price[], answer?: Answer, nbpPrices: { priceDate: string; pricePerOunce: string }[] = []) {
   return fakeApi({
     '/api/gold_assets': ASSETS, '/api/gold_prices/recent': prices, '/api/gold_prices/chart': prices,
+    '/api/nbp_gold_prices/chart': nbpPrices,
   }, answer)
 }
 
@@ -52,6 +53,35 @@ describe('GoldPricesPage', () => {
         ['5', 'Krugerrand 1 oz', '2026-11-10', formatAmount('8650.00')],
         ['4', '#9', '2026-11-09', formatAmount('420.50')],
       ])
+  })
+
+  it('draws the value of one ounce at the NBP price after the assets', async () => {
+    serve([price(5, 1, '2026-11-10', '8650.00')], undefined, [
+      { priceDate: '2026-11-09', pricePerOunce: '14784.42' },
+      { priceDate: '2026-11-10', pricePerOunce: '14866.53' },
+    ])
+    showPage()
+
+    const chart = await screen.findByRole('list', { name: 'chart' })
+    await waitFor(() => {
+      expect(within(chart).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+        'Krugerrand 1 oz: {"2026-11-10":"8650.00"}',
+        `${i18n.t('gold_price.nbp_ounce')}: {"2026-11-09":"14784.42","2026-11-10":"14866.53"} grey reference`,
+      ])
+    })
+  })
+
+  it('draws the assets alone when the NBP prices cannot be read', async () => {
+    const nbpFails: Answer = (method, path) => method === 'GET' && path === '/api/nbp_gold_prices/chart'
+      ? Response.json({}, { status: 500 })
+      : undefined
+    serve([price(5, 1, '2026-11-10', '8650.00')], nbpFails)
+    showPage()
+
+    const chart = await screen.findByRole('list', { name: 'chart' })
+    expect(within(chart).getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      'Krugerrand 1 oz: {"2026-11-10":"8650.00"}',
+    ])
   })
 
   it('says there are no prices yet, in the chart and in the list', async () => {
