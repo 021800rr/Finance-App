@@ -12,7 +12,7 @@ const LOCALE = 'pl-PL'
 
 // One line of a chart: its name and its values by date, as the API sends them: { '2026-11-05': '4.5590' }. A line
 // may have a colour of its own instead of the next one of `colors`. A reference line (e.g. the NBP price next to the
-// prices of the assets) is only drawn, dashed: the cursor does not stop at its dates and its values stay out of the box
+// prices of the assets) is only drawn: the cursor does not stop at its dates and its values stay out of the box
 // under the chart.
 export type Series = { label: string; values: Record<string, string>; color?: string; reference?: boolean }
 
@@ -97,7 +97,6 @@ export function LineChart({ series, colors, xTitle, yTitle }: Props) {
             backgroundColor: color.replace('rgb', 'rgba').replace(')', ', 0.1)'),
             tension: 0.1,
             spanGaps: true,
-            borderDash: line.reference === true ? [6, 4] : [],
             // the thinnest line, without the circles of the points, also under the cursor
             borderWidth: 1,
             pointRadius: 0,

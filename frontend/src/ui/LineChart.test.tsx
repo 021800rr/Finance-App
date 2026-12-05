@@ -100,14 +100,14 @@ describe('LineChart', () => {
     expect(xAxis()).toMatchObject({ min: at('2026-11-03'), max: at('2026-11-05') })
   })
 
-  it('only draws a reference line: dashed, in its own colour, never followed by the cursor nor in the box', () => {
+  it('only draws a reference line: in its own colour, never followed by the cursor nor in the box', () => {
     const nbp = { '2026-11-01': '4.6000', '2026-11-04': '4.6100', '2026-11-05': '4.6150', '2026-11-08': '4.6200' }
     showChart([SERIES[0]!, { label: 'NBP', values: nbp, color: 'rgb(9, 9, 9)', reference: true }])
 
     expect(lastChart().config.data.datasets).toEqual([
-      expect.objectContaining({ label: 'Bank A', borderColor: 'rgb(1, 2, 3)', borderDash: [] }),
+      expect.objectContaining({ label: 'Bank A', borderColor: 'rgb(1, 2, 3)' }),
       expect.objectContaining({
-        label: 'NBP', borderColor: 'rgb(9, 9, 9)', backgroundColor: 'rgba(9, 9, 9, 0.1)', borderDash: [6, 4],
+        label: 'NBP', borderColor: 'rgb(9, 9, 9)', backgroundColor: 'rgba(9, 9, 9, 0.1)',
       }),
     ])
     // the axis spans the reference line too
