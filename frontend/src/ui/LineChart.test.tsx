@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ChartConfiguration, Plugin } from 'chart.js'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatAmount } from '../money'
 import { fakeMatchMedia } from '../test/fakeMatchMedia'
@@ -17,7 +18,7 @@ vi.mock('chart.js', () => ({
       charts.push({ config, destroy: this.destroy })
     }
   },
-  Legend: {}, LinearScale: {}, LineController: {}, LineElement: {}, PointElement: {},
+  LinearScale: {}, LineController: {}, LineElement: {}, PointElement: {},
 }))
 
 // The parts of the x axis the chart sets up, as Chart.js gets them.
@@ -48,9 +49,22 @@ function lastChart() {
 
 const xAxis = () => lastChart().config.options!.scales!.x as unknown as XAxis
 
-function showChart(series = SERIES) {
-  return render(<LineChart series={series} colors={COLORS} xTitle="Data" yTitle="Kurs" />)
+// the address of the page, to see the period kept there
+function Address() {
+  return <output aria-label="address">{useLocation().search}</output>
 }
+
+function chartAt(series: Series[]) {
+  return <LineChart series={series} colors={COLORS} xTitle="Data" yTitle="Kurs" />
+}
+
+function showChart(series = SERIES, address = '/rate') {
+  return render(chartAt(series), {
+    wrapper: ({ children }) => <MemoryRouter initialEntries={[address]}>{children}<Address /></MemoryRouter>,
+  })
+}
+
+const labels = () => lastChart().config.data.datasets.map((dataset) => dataset.label)
 
 // Chart.js as the plugin sees it: the pixels of the x axis are the timestamps themselves.
 function fakeChart() {
@@ -80,7 +94,10 @@ beforeEach(() => {
   fakeMatchMedia(false)
 })
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('LineChart', () => {
   it('draws a line per series over its dates, oldest first, the colours used again in turn', () => {
@@ -209,11 +226,101 @@ describe('LineChart', () => {
     expect(screen.getByText('Bank A: 2026-11-05').nextSibling).toHaveTextContent(formatAmount('4.5590'))
   })
 
+  it('names the lines above the chart; a name hides its line and shows it again', () => {
+    showChart()
+    const legend = screen.getByRole('list', { name: 'Linie wykresu' })
+    const bankA = screen.getByRole('button', { name: 'Bank A' })
+    expect(legend).toContainElement(bankA)
+    expect(bankA).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(bankA)
+
+    expect(bankA).toHaveAttribute('aria-pressed', 'false')
+    expect(labels()).toEqual(['Bank B'])
+    // the axis and the cursor keep to the lines shown
+    expect(xAxis()).toMatchObject({ min: at('2026-11-04'), max: at('2026-11-04') })
+    expect(screen.getByRole('img')).toHaveAccessibleName('Kurs / Data: Bank B')
+    expect(screen.queryByText('Bank A: 2026-11-05')).not.toBeInTheDocument()
+
+    fireEvent.click(bankA)
+
+    expect(labels()).toEqual(['Bank A', 'Bank B'])
+  })
+
+  it('forgets the date under the cursor when its line is hidden', () => {
+    showChart()
+    fakeChart().moveTo(at('2026-11-04'))
+    expect(screen.getByText('04.11.2026')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bank B' }))
+
+    expect(screen.queryByText('04.11.2026')).not.toBeInTheDocument()
+  })
+
+  it('shows all of the days at first', () => {
+    showChart()
+
+    const period = screen.getByRole('group', { name: 'Okres' })
+    expect(period).toHaveTextContent('1 mies.6 mies.Wszystko')
+    expect(screen.getByRole('button', { name: 'Wszystko' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '1 mies.' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('shows the last month, the lines from its first day on, and keeps it in the address', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 4, 12))
+    showChart([...SERIES, { label: 'Bank C', values: { '2026-11-01': '4.3000' } }])
+    const chart = fakeChart()
+    chart.moveTo(at('2026-11-03'))
+    expect(screen.getByText('03.11.2026')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '1 mies.' }))
+
+    expect(screen.getByRole('status', { name: 'address' })).toHaveTextContent('?period=1m')
+    expect(screen.getByRole('button', { name: '1 mies.' })).toHaveAttribute('aria-pressed', 'true')
+    // Bank A starts at 4 November, half way from 4.4000 to 4.5590; Bank C ended before it
+    expect(lastChart().config.data.datasets).toEqual([
+      expect.objectContaining({
+        label: 'Bank A', data: [{ x: at('2026-11-04'), y: expect.closeTo(4.4795) }, { x: at('2026-11-05'), y: 4.559 }],
+      }),
+      expect.objectContaining({ label: 'Bank B', data: [{ x: at('2026-11-04'), y: 4.5 }] }),
+      expect.objectContaining({ label: 'Bank C', data: [] }),
+    ])
+    expect(xAxis()).toMatchObject({ min: at('2026-11-04'), max: at('2026-11-05') })
+    // a date before the period is gone from the box, from the cursor and for a screen reader
+    expect(screen.queryByText('03.11.2026')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bank A: 2026-11-03')).not.toBeInTheDocument()
+    expect(screen.getByText('Bank A: 2026-11-05')).toBeInTheDocument()
+  })
+
+  it('shows the last 6 months from the address, and all of the days again without it', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 4, 4, 12))
+    showChart(SERIES, '/rate?period=6m')
+
+    expect(screen.getByRole('button', { name: '6 mies.' })).toHaveAttribute('aria-pressed', 'true')
+    expect(xAxis()).toMatchObject({ min: at('2026-11-04'), max: at('2026-11-05') })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wszystko' }))
+
+    expect(screen.getByRole('status', { name: 'address' })).toBeEmptyDOMElement()
+    expect(xAxis()).toMatchObject({ min: at('2026-11-03'), max: at('2026-11-05') })
+  })
+
+  it('has no axis bounds when every line is hidden', () => {
+    showChart([SERIES[1]!])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bank B' }))
+
+    expect(labels()).toEqual([])
+    expect(xAxis()).toMatchObject({ min: undefined, max: undefined })
+  })
+
   it('draws anew for new lines, and is gone with the page', () => {
     const { rerender, unmount } = showChart()
     const first = lastChart()
 
-    rerender(<LineChart series={[SERIES[1]!]} colors={COLORS} xTitle="Data" yTitle="Kurs" />)
+    rerender(chartAt([SERIES[1]!]))
 
     expect(first.destroy).toHaveBeenCalled()
     expect(lastChart().config.data.datasets).toHaveLength(1)

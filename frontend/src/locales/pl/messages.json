@@ -15,6 +15,13 @@
     "invalid_credentials": "Nieprawidłowy e-mail lub hasło.",
     "too_many_login_attempts": "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {{minutes}} min."
   },
+  "chart": {
+    "lines": "Linie wykresu",
+    "period": "Okres",
+    "period_1m": "1 mies.",
+    "period_6m": "6 mies.",
+    "period_all": "Wszystko"
+  },
   "common": {
     "add": "Dodaj",
     "sort_ascending": "Sortuj rosnąco",
