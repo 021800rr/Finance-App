@@ -22,6 +22,9 @@ export default defineConfig({
     // Each worker builds its simulated browser (jsdom) once and runs every test file in a fresh context of it, so the
     // files stay isolated but no longer pay for a new browser each: the whole run takes about a third of the time.
     pool: 'vmThreads',
+    // A test may take 15 s, not 5 s: well over the 5 s that findBy… and waitFor wait (src/test/setup.ts), so on a slow
+    // machine the test fails at the wait, which tells what was missing, not at its own limit.
+    testTimeout: 15_000,
     // npm run coverage: which code the tests run, as a summary in the terminal and as coverage/index.html. Every source
     // file counts, also one that no test opens; the generated API types, the tests themselves and main.tsx do not
     // (it only starts the app in the browser; its rules live in modules with tests, e.g. queryClient.ts).

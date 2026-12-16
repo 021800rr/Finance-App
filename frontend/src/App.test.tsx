@@ -62,7 +62,7 @@ describe('App', () => {
   it.each(PAGES)('shows the page of %s', async (address, text) => {
     showApp(address)
 
-    expect((await screen.findAllByText(i18n.t(text), {}, { timeout: 4000 })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(i18n.t(text))).length).toBeGreaterThan(0)
     expect(screen.queryByText(i18n.t('app.page_failed_title'))).toBeNull()
   })
 
