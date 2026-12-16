@@ -15,7 +15,7 @@ Osobisty tracker finansowy do kontroli domowych kont.
 ## Uruchomienie
 
 ```bash
-git clone https://github.com/021800rr/Finance-App.git
+git clone https://github.com/ryszardratajczak/Finance-App.git
 cd Finance-App
 make symfony
 ```
