@@ -281,7 +281,8 @@ describe('LineChart', () => {
     // Bank A starts at 4 November, half way from 4.4000 to 4.5590; Bank C ended before it
     expect(lastChart().config.data.datasets).toEqual([
       expect.objectContaining({
-        label: 'Bank A', data: [{ x: at('2026-11-04'), y: expect.closeTo(4.4795) }, { x: at('2026-11-05'), y: 4.559 }],
+        label: 'Bank A',
+        data: [{ x: at('2026-11-04'), y: expect.closeTo(4.4795) as number }, { x: at('2026-11-05'), y: 4.559 }],
       }),
       expect.objectContaining({ label: 'Bank B', data: [{ x: at('2026-11-04'), y: 4.5 }] }),
       expect.objectContaining({ label: 'Bank C', data: [] }),
