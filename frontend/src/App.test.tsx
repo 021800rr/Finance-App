@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { AuthContext } from './auth/AuthContext'
 import i18n from './i18n'
@@ -24,6 +24,15 @@ const PAGES: [string, string][] = [
   ['/gold-prices', 'app.gold_assets_load_failed'],
   ['/no-such-page', 'error.not_found_title'],
 ]
+
+// The pages App loads on demand (React.lazy), every one of them. The first import of a module compiles it with all it
+// imports, which under the load of the whole test run may take seconds; done here, the wait for a page below is the
+// wait for the page alone.
+const LAZY_PAGES = import.meta.glob(['./*/*Page.tsx', './fixedExpense/OwnFixedExpensesRedirect.tsx'])
+
+beforeAll(async () => {
+  await Promise.all(Object.values(LAZY_PAGES).map((load) => load()))
+}, 60_000)
 
 afterEach(() => {
   vi.unstubAllGlobals()
