@@ -115,18 +115,30 @@ describe('FixedExpensesPage', () => {
     serve([NETFLIX])
     showPage()
 
-    const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
+    const [, body] = within(await screen.findByRole('table')).getAllByRole('rowgroup')
+    const rows = within(body!).getAllByRole('row')
     expect(rows.map((row) => within(row).getAllByRole('cell').slice(0, 5).map((cell) => cell.textContent)))
       .toEqual([['7', '15', 'Netflix', 'Plan standard', formatAmount('-49.99')]])
     expect(screen.getByRole('link', { name: i18n.t('operation.edit') }))
       .toHaveAttribute('href', '/fixed-expense/7/edit')
   })
 
-  it('says there are no fixed expenses yet', async () => {
+  it('sums the amounts under the list', async () => {
+    serve([NETFLIX, { ...NETFLIX, id: 8, day: 5, contractorName: 'Czynsz', amount: '-2800.00' }])
+    showPage()
+
+    const [, , foot] = within(await screen.findByRole('table')).getAllByRole('rowgroup')
+    const total = within(foot!).getByRole('row')
+    expect(within(total).getByRole('rowheader')).toHaveTextContent(i18n.t('fixed_expense.total'))
+    expect(within(total).getAllByRole('cell')[0]).toHaveTextContent(formatAmount('-2849.99'))
+  })
+
+  it('says there are no fixed expenses yet, with no sum', async () => {
     serve([])
     showPage()
 
     expect(await screen.findByText(i18n.t('fixed_expense.none_found'))).toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('fixed_expense.total'))).not.toBeInTheDocument()
   })
 
   it('adds one with a contractor from the list, and starts a new, empty form', async () => {
